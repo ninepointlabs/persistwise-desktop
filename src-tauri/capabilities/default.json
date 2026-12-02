@@ -1,10 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window: app commands plus file pickers. No shell, no file-system plugin, no HTTP plugin.",
+  "description": "The main window: app commands plus file pickers (open, and save for exports). No shell, no file-system plugin, no HTTP plugin.",
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "dialog:allow-open"
+    "dialog:allow-open",
+    "dialog:allow-save"
   ]
 }

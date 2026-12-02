@@ -46,7 +46,7 @@ Delete `tmp/persistwise-export.zip` and `tmp/export_archive.rb` on the server af
 
 ## 2. Import it
 
-In Persistwise Desktop choose **Import from Persistwise web** and pick the zip, or run:
+In Persistwise Desktop choose **Import archive** and pick the zip, or run:
 
 ```sh
 persistwise-desktop --import persistwise-export.zip

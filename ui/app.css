@@ -118,10 +118,10 @@ mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: in
 #view-reader { padding: 0; height: 100%; display: flex; flex-direction: column; }
 #view-reader[hidden] { display: none; }
 .reader-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--bg2); }
-.reader-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.reader-title { flex: 1 1 180px; min-width: 160px; display: flex; flex-direction: column; }
 .reader-title strong, .reader-title small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reader-title small { color: var(--muted); }
-.reader-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.reader-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: 0 1 auto; min-width: 0; }
 .reader-meta { padding: 6px 14px; font-size: 12.5px; color: var(--muted); border-bottom: 1px solid var(--border); display: flex; gap: 14px; flex-wrap: wrap; }
 .reader-meta .err { color: var(--bad); }
 #reader-frame { flex: 1; width: 100%; border: 0; background: #fff; }
@@ -198,3 +198,15 @@ button.small { padding: 2px 8px; margin-left: 6px; font-size: 12.5px; color: var
   font-family: inherit; font-size: 12.5px; line-height: 1.5; color: var(--fg); white-space: pre-wrap;
 }
 .about-foot { margin-top: 20px; }
+
+/* Export: progress and results, and the reader's PDF status line. */
+.export-result progress { width: 100%; max-width: 480px; height: 8px; accent-color: var(--accent); }
+.export-result .ok { color: var(--ok); }
+.reader-status { padding: 6px 14px; font-size: 12.5px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.reader-status.error { color: var(--bad); }
+.reader-status .warn { color: var(--warn); }
+.prose ul { padding-left: 20px; }
+.prose li { margin: 4px 0; }
+.check.wrap { white-space: normal; align-items: flex-start; }
+.check.wrap input { margin-top: 3px; }
+#reader-back { flex: none; white-space: nowrap; }

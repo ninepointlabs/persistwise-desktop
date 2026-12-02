@@ -6,6 +6,7 @@
 mod about;
 mod background;
 mod hostenv;
+mod pdfprint;
 mod poller;
 mod theme;
 
@@ -15,7 +16,7 @@ use persistwise_core::settings::{self, Secrets, Settings};
 use persistwise_core::store::{Feed, Page, Stats, Store, Thread};
 use persistwise_core::thread::{ThreadOptions, ThreadSave};
 use persistwise_core::wayback::Wayback;
-use persistwise_core::{import, ipfs, util};
+use persistwise_core::{export, import, ipfs, pdf, util};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -40,6 +41,8 @@ struct AppState {
     busy: Arc<AtomicUsize>,
     /// Set while the archive is being moved to another folder.
     switching: Arc<AtomicBool>,
+    /// Running in --smoke-test mode (enables the PDF self-check).
+    smoke: bool,
 }
 
 impl AppState {
@@ -520,6 +523,194 @@ async fn import_export(
     }))
 }
 
+/// Asks where to save, then writes the whole archive as an export zip (the
+/// same format Import reads). Progress is announced as `export-progress`
+/// events. Returns None if the save dialog was cancelled.
+#[tauri::command]
+async fn export_archive(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    warc: bool,
+) -> CmdResult<Option<export::ExportReport>> {
+    let name = export::default_name();
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Export your Persistwise archive")
+        .set_file_name(format!("{name}.zip"))
+        .add_filter("Persistwise export", &["zip"])
+        .blocking_save_file();
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let dest = picked.into_path().map_err(err)?;
+    state.not_switching()?;
+    let _busy = state.busy();
+    let store = state.store()?;
+    let opts = export::ExportOptions {
+        top_folder: Some(name),
+        warc,
+        ..Default::default()
+    };
+    let report = blocking(move || {
+        let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
+        export::export(&store, &dest, &opts, &mut |p| {
+            // A few updates a second is plenty.
+            if last.elapsed().as_millis() >= 150 || p.done + 1 >= p.total {
+                last = std::time::Instant::now();
+                let _ = app.emit("export-progress", &p);
+            }
+        })
+    })
+    .await?;
+    Ok(Some(report))
+}
+
+/// What a PDF of a page (or its whole thread) would hold, before asking
+/// where to save it. Errors when there is no local copy to print.
+#[tauri::command]
+async fn pdf_plan(state: State<'_, AppState>, id: i64, whole_thread: bool) -> CmdResult<pdf::Plan> {
+    let store = state.store()?;
+    blocking(move || plan_for(&store, id, whole_thread)).await
+}
+
+fn plan_for(store: &Store, id: i64, whole_thread: bool) -> anyhow::Result<pdf::Plan> {
+    let page = store
+        .page(id)?
+        .ok_or_else(|| anyhow::anyhow!("that page is not in the archive"))?;
+    match (whole_thread, page.thread_id) {
+        (true, Some(tid)) => pdf::plan_thread(store, tid),
+        _ => pdf::plan_page(store, id),
+    }
+}
+
+/// Asks where to save, then makes a PDF of a saved page, or of its whole
+/// thread, from the local copy only. None = the dialog was cancelled.
+#[tauri::command]
+async fn export_pdf(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    jobs: State<'_, pdfprint::PrintJobs>,
+    id: i64,
+    whole_thread: bool,
+) -> CmdResult<Option<pdf::Written>> {
+    let store = state.store()?;
+    // Fails early (no dialog) when there is nothing to print.
+    let s2 = store.clone();
+    let plan = blocking(move || plan_for(&s2, id, whole_thread)).await?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title(if whole_thread {
+            "Export thread as PDF"
+        } else {
+            "Export page as PDF"
+        })
+        .set_file_name(&plan.file_name)
+        .add_filter("PDF", &["pdf"])
+        .blocking_save_file();
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let dest = picked.into_path().map_err(err)?;
+    let _busy = state.busy();
+    let jobs = jobs.inner().clone();
+    blocking(move || {
+        let _one = jobs.lock();
+        let total = plan.parts.len();
+        let mut n = 0;
+        pdf::write(&plan, &dest, &mut |_, html| {
+            n += 1;
+            let _ = app.emit("pdf-progress", (n, total));
+            pdfprint::render_html(&app, &jobs, html)
+        })
+    })
+    .await
+    .map(Some)
+}
+
+/// --smoke-test only: prints a fixed page through the real webview and
+/// checks the PDF (valid, has the page's text, two pages merge) and that
+/// printing made no network connection. Also prints the first saved page.
+#[tauri::command]
+async fn smoke_pdf_check(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    jobs: State<'_, pdfprint::PrintJobs>,
+) -> CmdResult<String> {
+    if !state.smoke {
+        return Err("only available in --smoke-test".into());
+    }
+    let store = state.store()?;
+    let jobs = jobs.inner().clone();
+    blocking(move || {
+        let _one = jobs.lock();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let port = listener.local_addr()?.port();
+        listener.set_nonblocking(true)?;
+        // 1x1 PNG.
+        let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+        let html = format!(
+            "<!doctype html><html><head><meta charset=utf-8><title>PDF check</title>\
+             <link rel=stylesheet href=\"http://127.0.0.1:{port}/style.css\"></head><body>\
+             <h1>Persistwise PDF check</h1><p>Zanzibar quokka 4471</p>\
+             <img alt=inline src=\"data:image/png;base64,{png}\" width=40 height=40>\
+             <img alt=remote src=\"http://127.0.0.1:{port}/remote.png\"></body></html>"
+        );
+        let one = pdfprint::render_html(&app, &jobs, html.as_bytes())?;
+        let text = pdf::text(&one).unwrap_or_default();
+        let has_text = text.contains("Zanzibar quokka 4471");
+        let (merged, _) = pdf::merge(&[one.clone(), one.clone()])?;
+        let pages = pdf::page_count(&merged)?;
+        let mut out = format!(
+            "pdf ok, {} bytes, text {}, merged {} pages",
+            one.len(),
+            if has_text { "found" } else { "NOT FOUND" },
+            pages
+        );
+        // PERSISTWISE_SMOKE_PDF_DIR: keep the PDFs made here, to look at.
+        let keep = std::env::var_os("PERSISTWISE_SMOKE_PDF_DIR").map(PathBuf::from);
+        let save = |name: &str, bytes: &[u8]| {
+            if let Some(dir) = &keep {
+                let _ = std::fs::create_dir_all(dir);
+                let _ = std::fs::write(dir.join(name), bytes);
+            }
+        };
+        save("check.pdf", &one);
+        // A real saved page, and a saved thread, if there are some.
+        if let Some(p) = store
+            .list_pages(None, None, 20, 0)?
+            .into_iter()
+            .find(|p| p.local_path.is_some() && p.content_type == "text/html")
+        {
+            let plan = pdf::plan_page(&store, p.id)?;
+            let (bytes, _) = pdf::build(&plan, &mut |_, h| pdfprint::render_html(&app, &jobs, h))?;
+            out.push_str(&format!(", saved page {} bytes", bytes.len()));
+            save("page.pdf", &bytes);
+        }
+        if let Some(tid) = store.thread_ids()?.first() {
+            let plan = pdf::plan_thread(&store, *tid)?;
+            let (bytes, _) = pdf::build(&plan, &mut |_, h| pdfprint::render_html(&app, &jobs, h))?;
+            let n = pdf::page_count(&bytes)?;
+            out.push_str(&format!(", thread of {} saved pages -> {n} PDF pages", plan.parts.len()));
+            save("thread.pdf", &bytes);
+            if n < plan.parts.len() {
+                anyhow::bail!("{out}");
+            }
+        }
+        let mut connections = 0;
+        while listener.accept().is_ok() {
+            connections += 1;
+        }
+        out.push_str(&format!(", network connections {connections}"));
+        if !has_text || pages != 2 || connections != 0 {
+            anyhow::bail!("{out}");
+        }
+        Ok(out)
+    })
+    .await
+}
+
 /// Opens a URL or file with the desktop's default app. On Linux this runs
 /// xdg-open with the host environment restored (see hostenv.rs), falling
 /// back to the opener plugin; elsewhere it uses the opener plugin.
@@ -863,6 +1054,23 @@ fn serve_saved_copy(store: &Store, request: &tauri::http::Request<Vec<u8>>) -> R
     resp
 }
 
+/// A document waiting to be printed to PDF (see pdfprint.rs), served with
+/// a policy that allows no network at all.
+fn serve_print_job(jobs: &pdfprint::PrintJobs, path: &str) -> Option<Response<Vec<u8>>> {
+    let token = path.trim_matches('/').strip_prefix("print/")?;
+    let html = jobs.get(token)?;
+    Some(
+        Response::builder()
+            .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
+            .header("Content-Security-Policy", pdfprint::PRINT_CSP)
+            .header("X-Content-Type-Options", "nosniff")
+            .header("Referrer-Policy", "no-referrer")
+            .header(header::CACHE_CONTROL, "no-store")
+            .body(html)
+            .unwrap(),
+    )
+}
+
 fn serve_saved_copy_inner(store: &Store, path: &str) -> Response<Vec<u8>> {
     let not_found = || {
         Response::builder()
@@ -946,6 +1154,9 @@ const SMOKE_JS: &str = r##"
     out.push("about " + facts.version + ", license " + (shownLicense === facts.license_text ? "ok" : "MISMATCH") + ", support " + supportShown);
     if (shownLicense !== facts.license_text || !licensePaneHidden || supportShown !== "help@ninepointlabs.com" || facts.version !== info.version) throw new Error("about view misbehaved");
     show("pages");
+
+    // PDF export through the real webview (print to file, no network).
+    out.push(await invoke("smoke_pdf_check"));
     // Feed polling through the real poller thread and its events.
     const feeds = await invoke("list_feeds");
     if (feeds.length) {
@@ -1041,7 +1252,12 @@ fn main() {
     let headless = args.iter().any(|a| {
         matches!(
             a.as_str(),
-            "--import" | "--poll" | "--self-test" | "--print-child-env" | "--background"
+            "--import"
+                | "--export"
+                | "--poll"
+                | "--self-test"
+                | "--print-child-env"
+                | "--background"
         )
     });
     // PERSISTWISE_DATA_DIR, else the folder chosen in Settings, else the
@@ -1108,6 +1324,29 @@ fn main() {
             }
             Err(e) => {
                 eprintln!("import failed: {e:#}");
+                std::process::exit(1);
+            }
+        }
+    }
+    // `--export <file.zip> [--no-warc]`: write the whole archive as an export
+    // zip (the format --import reads) without opening a window.
+    if let Some(i) = args.iter().position(|a| a == "--export") {
+        let Some(path) = args.get(i + 1).filter(|p| !p.starts_with("--")) else {
+            eprintln!("usage: persistwise-desktop --export <file.zip> [--no-warc]");
+            std::process::exit(2);
+        };
+        let opts = export::ExportOptions {
+            top_folder: Some(export::default_name()),
+            warc: !args.iter().any(|a| a == "--no-warc"),
+            ..Default::default()
+        };
+        match export::export(&need(&store), &hostenv::user_path(path), &opts, &mut |_| {}) {
+            Ok(r) => {
+                println!("{}", serde_json::to_string_pretty(&r).unwrap_or_default());
+                std::process::exit(if r.problems.is_empty() { 0 } else { 3 });
+            }
+            Err(e) => {
+                eprintln!("export failed: {e:#}");
                 std::process::exit(1);
             }
         }
@@ -1185,6 +1424,8 @@ fn main() {
     let shared: SharedStore = Arc::new(RwLock::new(store));
     let switching = Arc::new(AtomicBool::new(false));
     let protocol_store = shared.clone();
+    let print_jobs = pdfprint::PrintJobs::default();
+    let protocol_jobs = print_jobs.clone();
     let poller_store = shared.clone();
     let poller_switching = switching.clone();
     let builder = tauri::Builder::default();
@@ -1202,8 +1443,13 @@ fn main() {
             unavailable: Arc::new(std::sync::Mutex::new(unavailable)),
             busy: Arc::new(AtomicUsize::new(0)),
             switching,
+            smoke,
         })
+        .manage(print_jobs)
         .register_uri_scheme_protocol("pwcopy", move |_ctx, request| {
+            if let Some(resp) = serve_print_job(&protocol_jobs, request.uri().path()) {
+                return resp;
+            }
             match current(&protocol_store) {
                 Some(store) => serve_saved_copy(&store, &request),
                 None => Response::builder()
@@ -1292,7 +1538,11 @@ fn main() {
             pick_archive_folder,
             check_default_folder,
             retry_archive_folder,
-            change_archive_folder
+            change_archive_folder,
+            export_archive,
+            pdf_plan,
+            export_pdf,
+            smoke_pdf_check
         ])
         .run(tauri::generate_context!())
         .expect("error while running Persistwise");

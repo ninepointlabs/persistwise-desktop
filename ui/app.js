@@ -276,6 +276,7 @@ function copyUrl(id) {
 async function openReader(id) {
   const p = await invoke("get_page", { id });
   if (!p) return;
+  readerStatus();
   state.current = p;
   state.thread = p.thread_id != null ? await invoke("get_thread", { id: p.thread_id }) : null;
   renderReader(p, true);
@@ -319,6 +320,7 @@ async function renderReader(p, reloadFrame) {
     p.origin === "import" && p.local_path && !p.localized_at && p.content_type === "text/html"
       ? h("button", { onclick: (e) => embedImages(p.id, e.target) }, "Embed images now") : null,
     p.local_path ? h("button", { onclick: () => invoke("open_saved_file", { id: p.id }).catch((e) => alert(e)) }, "Open file") : null,
+    p.local_path || p.thread_id != null ? pdfButton(p) : null,
     h("button", { class: "danger", onclick: () => deletePage(p) }, p.thread_id != null ? "Delete this page" : "Delete"),
   ].filter(Boolean));
   renderThreadNav(p);
@@ -350,6 +352,58 @@ async function renderReader(p, reloadFrame) {
     }
   }
 }
+
+// ---------- PDF export ----------
+
+const PDF_LIMITS = "Made from the copy saved on this computer, without going online. "
+  + "Pages that build their content with JavaScript, threads that only load more pages by scrolling, "
+  + "and pages behind a login print as they were saved.";
+
+function readerStatus(...children) {
+  const el = $("#reader-status");
+  el.classList.remove("error");
+  el.hidden = children.length === 0;
+  el.replaceChildren(...children);
+  return el;
+}
+
+// In a thread the button exports the whole thread; it says so.
+function pdfButton(p) {
+  const thread = p.thread_id != null && (p.thread_page_count || 0) > 1;
+  return h("button", {
+    title: (thread ? `One PDF of all ${p.thread_page_count} pages of this thread, in order. ` : "") + PDF_LIMITS,
+    onclick: (e) => exportPdf(p, thread, e.currentTarget),
+  }, thread ? "Export thread as PDF…" : "Export PDF…");
+}
+
+async function exportPdf(p, wholeThread, btn) {
+  const label = btn.textContent;
+  btn.disabled = true;
+  readerStatus(wholeThread ? "Choose where to save the thread PDF…" : "Choose where to save the PDF…");
+  try {
+    const w = await invoke("export_pdf", { id: p.id, wholeThread });
+    if (!w) { readerStatus(); return; }
+    const notes = [...w.notes];
+    if (w.unembedded) {
+      notes.push(`${w.unembedded === 1 ? "This page's" : `${w.unembedded} pages'`} images were never embedded, so they are missing from the PDF. `
+        + "Use “Embed images now” (or wait for the next feed check), then export again for a fuller PDF.");
+    }
+    readerStatus(
+      h("span", {}, `Saved ${wholeThread ? `${w.pages_included}-page thread ` : ""}PDF (${fmtBytes(w.bytes)}) to ${w.path}.`),
+      ...notes.map((n) => h("span", { class: "warn" }, " ", n)));
+  } catch (e) {
+    readerStatus(`Could not export the PDF: ${e}`).classList.add("error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+listen("pdf-progress", (e) => {
+  const [n, total] = e.payload;
+  if (total > 1) readerStatus(`Printing page ${n} of ${total} to PDF…`);
+  else readerStatus("Printing to PDF…");
+});
 
 async function embedImages(id, btn) {
   btn.disabled = true;
@@ -494,6 +548,51 @@ async function runImport(folder) {
 }
 $("#import-zip").addEventListener("click", () => runImport(false));
 $("#import-folder").addEventListener("click", () => runImport(true));
+
+// ---------- archive export ----------
+
+let exportOut = null;
+
+const EXPORT_STAGE = { copies: "Adding saved copies", warc: "Writing the WARC file", manifest: "Finishing" };
+
+async function runExportArchive(out, btn) {
+  const others = [$("#export-archive"), $("#settings-export")];
+  for (const b of others) b.disabled = true;
+  exportOut = out;
+  out.replaceChildren(h("p", { class: "hint" }, "Choose where to save the export…"));
+  try {
+    const r = await invoke("export_archive", { warc: $("#export-warc").checked });
+    if (!r) { out.replaceChildren(); return; }
+    out.replaceChildren(
+      h("h2", { class: "ok" }, "Export finished"),
+      h("p", { class: "hint" }, `${r.path} (${fmtBytes(r.bytes)})`),
+      h("table", { class: "report" },
+        h("tr", {}, h("td", {}, "Feeds"), h("td", {}, String(r.feeds))),
+        h("tr", {}, h("td", {}, "Pages"), h("td", {}, `${r.posts}${r.threads ? `, in ${r.threads} thread${r.threads === 1 ? "" : "s"} and single pages` : ""}`)),
+        h("tr", {}, h("td", {}, "Saved copies"), h("td", {}, `${r.copies} included${r.copies_missing ? `, ${r.copies_missing} missing from the archive folder` : ""}`)),
+        r.warc_records ? h("tr", {}, h("td", {}, "WARC"), h("td", {}, `${r.warc_records} records`)) : null),
+      r.problems.length ? h("div", { class: "problems" }, h("p", {}, `${r.problems.length} item(s) were exported without their saved copy:`), h("ul", {}, r.problems.map((p) => h("li", {}, p)))) : "",
+      h("p", { class: "hint" }, "Settings and API keys are not in the export."),
+    );
+  } catch (e) {
+    out.replaceChildren(h("p", { class: "problems" }, `Export failed: ${e}`));
+  } finally {
+    exportOut = null;
+    for (const b of others) b.disabled = false;
+  }
+}
+
+listen("export-progress", (e) => {
+  if (!exportOut) return;
+  const p = e.payload;
+  const label = EXPORT_STAGE[p.stage] || "Exporting";
+  exportOut.replaceChildren(
+    h("p", {}, p.total > 1 ? `${label}: ${Math.min(p.done + 1, p.total)} of ${p.total}…` : `${label}…`),
+    h("progress", { max: String(Math.max(p.total, 1)), value: String(Math.min(p.done + 1, p.total)) }));
+});
+
+$("#export-archive").addEventListener("click", (e) => runExportArchive($("#export-result"), e.currentTarget));
+$("#settings-export").addEventListener("click", (e) => runExportArchive($("#settings-export-result"), e.currentTarget));
 
 // ---------- settings ----------
 

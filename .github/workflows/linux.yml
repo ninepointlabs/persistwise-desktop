@@ -68,7 +68,14 @@ jobs:
           export HOME=$(mktemp -d) PERSISTWISE_DATA_DIR=$(mktemp -d)/data
           "$AI" --appimage-extract-and-run --self-test
           "$AI" --appimage-extract-and-run --import crates/core/tests/fixtures/export-v1
-          xvfb-run -a dbus-run-session -- "$AI" --appimage-extract-and-run --smoke-test
+          # Archive export, headless: a valid zip that imports into a fresh archive.
+          "$AI" --appimage-extract-and-run --export "$RUNNER_TEMP/export.zip"
+          unzip -tq "$RUNNER_TEMP/export.zip"
+          PERSISTWISE_DATA_DIR=$(mktemp -d)/data "$AI" --appimage-extract-and-run --import "$RUNNER_TEMP/export.zip"
+          # The smoke test also prints to PDF through the real webview (no
+          # network); the PDFs are kept as an artifact to look at.
+          PERSISTWISE_SMOKE_PDF_DIR="$RUNNER_TEMP/smoke-pdfs" \
+            xvfb-run -a dbus-run-session -- "$AI" --appimage-extract-and-run --smoke-test
           # Children must not inherit the bundled library paths.
           "$AI" --appimage-extract-and-run --print-child-env > child-env.txt
           test -s child-env.txt || { echo "::error::child-env.txt is missing or empty"; exit 1; }
@@ -83,6 +90,13 @@ jobs:
           build/appimage/squashfs-root/AppRun --remove-desktop-entry
           test ! -e "$XDG_DATA_HOME/applications/com.ninepointlabs.Persistwise.desktop"
           du -h "$AI"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-pdfs
+          path: ${{ runner.temp }}/smoke-pdfs
+          if-no-files-found: ignore
 
       - name: deb, rpm and PKGBUILD
         run: |
@@ -120,6 +134,10 @@ jobs:
           fi
           flatpak run com.ninepointlabs.Persistwise --self-test
           du -h dist/*.flatpak
+
+      - name: Flatpak window and PDF smoke test (report only)
+        continue-on-error: true
+        run: xvfb-run -a dbus-run-session -- flatpak run com.ninepointlabs.Persistwise --smoke-test
 
       - uses: actions/upload-artifact@v4
         with:

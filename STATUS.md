@@ -9,7 +9,28 @@ STATUS: v0.1.3 released (Linux), 2026-11-27. Windows/MSIX and store work not sta
 - v0.1.2: Omarchy light-theme warning colour fix (PR #9), version bump PR #10, release run 46009744018.
 - PR #6 (CI grep checks fix): merged (62dcce3).
 - PR #7 (whole-thread save, user-chosen archive folder, recovery screen, schema v4): https://github.com/ninepointlabs/persistwise-desktop/pull/7, merged 2026-11-26, merge commit 06f8066; shipped as v0.1.1.
-- Last updated: 2026-11-27
+- Export (archive zip + PDF): PR on `feat/export-pdf-and-archive`, open, not merged, not released (see "Export" below).
+- Last updated: 2026-12-02
+
+## Export: archive zip and PDF (2026-12-02, PR open, unreleased)
+
+Both were wanted (Tim, 2026-12-02; Nine Point Labs notes 2026-08-28: PDF export of the local archive is a Keep feature, not a print shop). Done on `feat/export-pdf-and-archive`:
+
+| Item | State |
+| --- | --- |
+| One-click archive export | Done. Sidebar **Export archive** and **Settings → Storage → Export archive…**: save dialog (portal in the Flatpak; `dialog:allow-save` only), progress bar, report. Headless `--export <file.zip> [--no-warc]` (JSON report; exit 0 / 3 some copies missing / 1 failed; same archive-folder resolution as `--import`; in the headless list, so a missing chosen folder is an error). |
+| Format | Still `persistwise-export` **version 1**; desktop additions are optional fields (`remote_key`, `uid`, `origin`, `final_url`, `content_type`, `localized_at`, asset counts, separate Wayback/IPFS errors, top-level `threads`). Documented in `docs/import-format.md`. Web zips import exactly as before; a desktop zip imports into v0.1.3 as plain pages. Manifest `id`s are local ids (unique in the file); identity across archives is `remote_key` (web-imported pages keep their web key, others get `persistwise-desktop:post:<uid>`). |
+| Round trip | Export A → import into empty B restores feeds, pages, copies (same sha256), Wayback/IPFS, threads and order, origin, localized state. Re-import into B, into A itself, and the original web fixture afterwards add nothing. Not in the zip: `settings.json`, `secrets.json`, feed `last_error`. |
+| WARC | Done as an extra: `archive.warc.gz` (WARC 1.1, warcinfo + one `response` record per saved copy, HTTP headers reconstructed), on by default, checkbox / `--no-warc` to skip. ~doubles the zip. Not read by the importer. Not validated with an external WARC tool (none installed here). |
+| PDF export | Done. Reader **Export PDF…** (on a thread page: **Export thread as PDF…**, one PDF in thread order). Prints the saved copy through the system webview in a hidden window (WebKitGTK print-to-file on Linux; WebView2 `PrintToPdf` on Windows) with a CSP that blocks all network; saved PDFs are written byte for byte; images / text wrapped in a page; other types skipped with a note; thread parts merged with `lopdf`. Missing copy: clear error before the save dialog, no file written. Un-embedded imported copies print without their images, with a note pointing at "Embed images now". No `--export-pdf` (needs a display). |
+
+Leftovers / not verified:
+
+- **Windows**: the WebView2 PDF path only type-checks (`cargo check --target x86_64-pc-windows-gnu`); not run on Windows. Windows CI builds it.
+- **Flatpak**: PDF printing not tried in the Flatpak (no GNOME runtime on this machine). CI now runs a report-only Flatpak `--smoke-test` (which prints a PDF) to find out.
+- **AppImage**: bundles GTK's `libprintbackend-file.so` (checked in an earlier local build tree); CI's AppImage `--smoke-test` now prints a PDF and fails if it cannot. Not built locally for this PR.
+- Search text of saved PDFs is not indexed on import (it never was on capture either).
+- A v0.1.3 app importing a desktop zip keys every page under `persistwise-desktop:` and does not rebuild threads; pages that came from the web would be duplicated if that archive already has them. Fine once both ends run this version.
 
 ## v0.1.0 release assets (`gh release view v0.1.0 --json assets`, 2026-11-24)
 
