@@ -27,8 +27,7 @@ Both were wanted (Tim, 2026-12-02; Nine Point Labs notes 2026-08-28: PDF export 
 Leftovers / not verified:
 
 - **Windows**: the WebView2 PDF path only type-checks (`cargo check --target x86_64-pc-windows-gnu`); not run on Windows. Windows CI builds it.
-- **Flatpak**: PDF printing not tried in the Flatpak (no GNOME runtime on this machine). CI now runs a report-only Flatpak `--smoke-test` (which prints a PDF) to find out.
-- **AppImage**: bundles GTK's `libprintbackend-file.so` (checked in an earlier local build tree); CI's AppImage `--smoke-test` now prints a PDF and fails if it cannot. Not built locally for this PR.
+- **AppImage and Flatpak**: PDF printing passes in CI under xvfb (PR #17 run 46938802161): AppImage `--smoke-test` "pdf ok, text found, merged 2 pages, saved page 382383 bytes, network connections 0"; Flatpak (report-only step) "pdf ok, text found, merged 2 pages, network connections 0". Not built or run locally.
 - Search text of saved PDFs is not indexed on import (it never was on capture either).
 - A v0.1.3 app importing a desktop zip keys every page under `persistwise-desktop:` and does not rebuild threads; pages that came from the web would be duplicated if that archive already has them. Fine once both ends run this version.
 
