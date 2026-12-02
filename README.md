@@ -141,6 +141,61 @@ saves just the one page.
   off or set to the other service, a key without delete rights), the save
   still completes and its message names the CID so you can remove it by hand.
 
+## Back up or move your library (Export archive)
+
+**Export archive** in the sidebar (or **Settings → Storage → Export
+archive…**) asks where to save, then writes your whole library as one zip,
+`persistwise-export-YYYY-MM-DD.zip`: feeds, saved pages and threads (with
+their page order), Wayback and IPFS links, and every saved copy exactly as
+stored (HTML, PDFs, images). A progress bar shows how far it is. If a saved
+file is missing from the archive folder, that page is still listed without
+its copy and named in the report; the rest of the export carries on.
+
+Import the zip on this or another computer with **Import archive** (or
+`persistwise-desktop --import <file.zip>`). It is the same format the importer
+already reads, so importing it again, or into the archive it came from, never
+makes duplicates; pages that came from the Persistwise website keep their web
+ids, so a later web export still updates them instead of adding copies.
+
+Without a window:
+
+```sh
+persistwise-desktop --export ~/Backups/persistwise-export.zip            # prints a JSON report
+persistwise-desktop --export ~/Backups/persistwise-export.zip --no-warc  # without the WARC file
+```
+
+It exits 0 when everything was exported, 3 when some saved copies were
+missing (listed in the report), and 1 when the export failed (no partial zip
+is left behind). It uses the same archive folder as the app (see below).
+
+What is **not** in the export: `settings.json`, `secrets.json` (your IPFS
+token or Pinata key) and feed error messages. To keep settings and keys too,
+back up the archive folder itself.
+
+The zip also holds `archive.warc.gz` (WARC 1.1, one record per saved copy) for
+other web-archive tools; untick "Also include a WARC file" (or pass
+`--no-warc`) to leave it out, which roughly halves the size. Import does not
+need it. Format details: [docs/import-format.md](docs/import-format.md).
+
+## Export a page or thread as PDF
+
+In the reader, **Export PDF…** saves the page you are looking at as a PDF; on
+a page of a saved thread the button reads **Export thread as PDF…** and makes
+one PDF of every page of the thread, in order. Persistwise prints the copy
+saved on this computer through the same system web engine that shows it
+(WebKitGTK on Linux, WebView2 on Windows), so the PDF looks like the saved
+page, with its own print styles if it has any. It never goes online to do
+this. A saved copy that already is a PDF is written out unchanged; saved
+images and text files are put on a page; other file types in a thread are
+left out and named.
+
+The PDF can only be as good as the saved copy (see Known limits): pages that
+build their content with JavaScript, threads that only load more pages by
+scrolling, and pages behind a login print as they were saved. A copy imported
+from the Persistwise website whose images were never embedded prints without
+them; use **Embed images now** (or wait for the next feed check) and export
+again. PDF export needs the window; there is no command-line flag for it.
+
 ## Where your archive lives
 
 By default:
@@ -192,11 +247,11 @@ folder…** (same rules as in Settings), or **Use the default folder** (opens
 the archive there, or starts a new, empty one only if you confirm). Nothing is
 created anywhere until you choose, and the missing archive is never changed.
 Without a window (`--poll` from the background timer, `--import`,
-`--self-test`) Persistwise prints the problem and exits instead. When
+`--export`, `--self-test`) Persistwise prints the problem and exits instead. When
 `PERSISTWISE_DATA_DIR` is set, it is used as before, with no recovery screen.
 
 The folder is decided in this order, for the window and for `--poll`,
-`--import`, `--self-test` and `--smoke-test` alike:
+`--import`, `--export`, `--self-test` and `--smoke-test` alike:
 
 1. `PERSISTWISE_DATA_DIR`, if set (portable use, tests). While it is set the
    folder cannot be changed in Settings.
@@ -254,7 +309,7 @@ the tray icon to quit. The Flatpak checks feeds while it is open.
 
 A one-time step, not an ongoing sync: run the read-only script
 `tools/web-export/export_archive.rb` once against the web app to get an export
-zip, then choose **Import from Persistwise web** in the sidebar (or run
+zip, then choose **Import archive** in the sidebar (or run
 `persistwise-desktop --import persistwise-export.zip`). Your feeds, posts,
 Wayback and IPFS links and saved copies come over, and the desktop app carries
 on checking the feeds. The website stored pages without their images, so
@@ -277,6 +332,7 @@ format: [docs/import-format.md](docs/import-format.md).
 * Thread saving follows next-page links in the HTML the site sends. Forums
   that only load later pages with JavaScript (infinite scroll with no page
   links) save as a single page.
+* PDF export prints the saved copy, so the limits above apply to PDFs too.
 * No mobile app yet.
 
 ## Build from source
@@ -296,8 +352,11 @@ pwsh scripts/build-msix.ps1              # Windows: dist\*.msix (needs Windows S
 ```
 
 Other flags: `--version`, `--poll` (check feeds once and exit),
-`--import <zip|folder>`, `--self-test` (opens the archive and exits),
-`--smoke-test` (opens the window, checks the UI and feed polling, and exits).
+`--import <zip|folder>`, `--export <file.zip> [--no-warc]` (write the whole
+archive as an export zip and exit), `--self-test` (opens the archive and
+exits), `--smoke-test` (opens the window, checks the UI, PDF printing and
+feed polling, and exits; set `PERSISTWISE_SMOKE_PDF_DIR` to keep the PDFs it
+makes).
 
 ## License
 

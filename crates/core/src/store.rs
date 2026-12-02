@@ -487,6 +487,7 @@ impl Store {
         status: Option<&str>,
         last_polled_at: Option<&str>,
         created_at: Option<&str>,
+        origin: Option<&str>,
     ) -> Result<(i64, bool)> {
         let conn = self.conn();
         let existing: Option<i64> = conn
@@ -530,8 +531,9 @@ impl Store {
         }
         conn.execute(
             "INSERT INTO feeds (url, name, kind, status, last_polled_at, created_at, origin, remote_key) \
-             VALUES (?1,?2,?3,?4,?5,?6,'import',?7)",
-            params![url, name, kind, status, last_polled_at, created_at.map(str::to_string).unwrap_or_else(util::now), remote_key],
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+            params![url, name, kind, status, last_polled_at, created_at.map(str::to_string).unwrap_or_else(util::now),
+                origin.unwrap_or("import"), remote_key],
         )?;
         Ok((conn.last_insert_rowid(), true))
     }
@@ -969,6 +971,99 @@ impl Store {
         }
         self.conn()
             .execute("DELETE FROM threads WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    /// Every page with its `remote_key` (the import identity), oldest first.
+    /// For the archive export.
+    pub fn pages_for_export(&self) -> Result<Vec<(Page, Option<String>)>> {
+        let conn = self.conn();
+        let sql =
+            format!("SELECT {PAGE_COLUMNS}, p.remote_key FROM pages p {PAGE_JOINS} ORDER BY p.id");
+        let mut stmt = conn.prepare(&sql)?;
+        let rows = stmt.query_map([], |r| Ok((page_from_row(r, None)?, r.get(SNIPPET_COL)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Every feed with its `remote_key`. For the archive export.
+    pub fn feeds_for_export(&self) -> Result<Vec<(Feed, Option<String>)>> {
+        let keys: std::collections::HashMap<i64, Option<String>> = {
+            let conn = self.conn();
+            let mut stmt = conn.prepare("SELECT id, remote_key FROM feeds")?;
+            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            rows.collect::<rusqlite::Result<_>>()?
+        };
+        let mut feeds = self.feeds()?;
+        feeds.sort_by_key(|f| f.id);
+        Ok(feeds
+            .into_iter()
+            .map(|f| {
+                let k = keys.get(&f.id).cloned().flatten();
+                (f, k)
+            })
+            .collect())
+    }
+
+    /// Ids of every thread, oldest first.
+    pub fn thread_ids(&self) -> Result<Vec<i64>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare("SELECT id FROM threads ORDER BY id")?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn page_by_uid(&self, uid: &str) -> Result<Option<(Page, Option<String>)>> {
+        let conn = self.conn();
+        let sql = format!(
+            "SELECT {PAGE_COLUMNS}, p.remote_key FROM pages p {PAGE_JOINS} WHERE p.uid = ?1"
+        );
+        Ok(conn
+            .query_row(&sql, [uid], |r| {
+                Ok((page_from_row(r, None)?, r.get(SNIPPET_COL)?))
+            })
+            .optional()?)
+    }
+
+    /// Restores when an imported copy had its images embedded (from an
+    /// archive export), so it is not localized again.
+    pub fn set_localized_at(&self, id: i64, at: &str) -> Result<()> {
+        self.conn().execute(
+            "UPDATE pages SET localized_at = ?2 WHERE id = ?1",
+            params![id, at],
+        )?;
+        Ok(())
+    }
+
+    /// Creates a thread with a given save time (restoring an export).
+    pub fn create_thread_at(
+        &self,
+        url: &str,
+        title: Option<&str>,
+        saved_at: &str,
+        status: &str,
+        note: Option<&str>,
+    ) -> Result<i64> {
+        let conn = self.conn();
+        conn.execute(
+            "INSERT INTO threads (url, title, saved_at, status, note) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![url, title, saved_at, status, note],
+        )?;
+        Ok(conn.last_insert_rowid())
+    }
+
+    /// Sets a thread's details as an export describes them.
+    pub fn set_thread_meta(
+        &self,
+        id: i64,
+        title: Option<&str>,
+        saved_at: &str,
+        status: &str,
+        note: Option<&str>,
+    ) -> Result<()> {
+        self.conn().execute(
+            "UPDATE threads SET title = ?2, saved_at = ?3, status = ?4, note = ?5 WHERE id = ?1",
+            params![id, title, saved_at, status, note],
+        )?;
         Ok(())
     }
 

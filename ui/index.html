@@ -54,7 +54,8 @@
         <small id="poll-status" class="hint poll-status"></small>
       </div>
       <div class="nav-bottom">
-        <button class="nav-item" data-view="import">Import from Persistwise web</button>
+        <button class="nav-item" data-view="import">Import archive</button>
+        <button class="nav-item" data-view="export">Export archive</button>
         <button class="nav-item" data-view="settings">Settings</button>
         <button class="nav-item" data-view="about">About</button>
       </div>
@@ -68,7 +69,7 @@
         <div id="empty" class="empty" hidden>
           <h2>Your archive is empty</h2>
           <p>Paste a link above and press Save. Persistwise keeps a full copy on this computer: text, styles, images and fonts, in one file that opens offline.</p>
-          <p>Coming from the Persistwise website? Use <a href="#" data-goto="import">Import from Persistwise web</a>.</p>
+          <p>Have an export from Persistwise (this app on another computer, or the Persistwise website)? Use <a href="#" data-goto="import">Import archive</a>.</p>
         </div>
         <button id="more" class="ghost" hidden>Show more</button>
       </section>
@@ -80,21 +81,39 @@
           <div id="reader-actions" class="reader-actions"></div>
         </div>
         <div id="reader-meta" class="reader-meta"></div>
+        <div id="reader-status" class="reader-status" role="status" aria-live="polite" hidden></div>
         <div id="thread-nav" class="thread-nav" hidden></div>
         <iframe id="reader-frame" title="Saved copy" sandbox="" referrerpolicy="no-referrer"></iframe>
       </section>
 
       <section id="view-import" class="view prose" hidden>
-        <h1>Import from Persistwise web</h1>
-        <p>A one-time move: bring your feeds, posts, Wayback and IPFS links and saved copies from your Persistwise web account onto this computer. After that, Persistwise checks your feeds itself.</p>
+        <h1>Import a Persistwise export</h1>
+        <p>Bring feeds, saved pages and threads, Wayback and IPFS links and saved copies into this archive from a Persistwise export <code>.zip</code>. Two kinds work here:</p>
+        <ul>
+          <li><strong>An archive export from Persistwise Desktop</strong>, made with <a href="#" data-goto="export">Export archive</a> on this or another computer. Use it to move your library or restore a backup.</li>
+          <li><strong>A Persistwise web account export</strong>, made once with the script <code>tools/web-export/export_archive.rb</code> (see <code>docs/web-migration.md</code>). After that, Persistwise checks your feeds itself.</li>
+        </ul>
         <div class="callout">
-          Make the export with the one-time script <code>tools/web-export/export_archive.rb</code> (see <code>docs/web-migration.md</code>), then choose the <code>.zip</code> here. Importing a fresher export again later updates what changed, with no duplicates.
+          Importing the same or a newer export again updates what changed and adds what is new, with no duplicates. Nothing already in this archive is deleted.
         </div>
         <div class="row">
           <button id="import-zip" class="primary">Choose export (.zip)…</button>
           <button id="import-folder">Choose unpacked folder…</button>
         </div>
         <div id="import-result"></div>
+      </section>
+
+      <section id="view-export" class="view prose" hidden>
+        <h1>Export archive</h1>
+        <p>Save your whole library as one <code>.zip</code>: feeds, saved pages and threads, Wayback and IPFS links, and every saved copy exactly as stored. Import it with <a href="#" data-goto="import">Import archive</a> on this or another computer to move or restore your library. Importing it again never makes duplicates.</p>
+        <div class="callout">
+          Your settings and API keys are <strong>not</strong> in the export, and neither are feed error messages. To keep those too, back up the whole archive folder (Settings → Storage).
+        </div>
+        <label class="check wrap"><input id="export-warc" type="checkbox" checked> <span>Also include a WARC file (<code>archive.warc.gz</code>) for other web-archive tools. Makes the export about twice as large.</span></label>
+        <div class="row">
+          <button id="export-archive" class="primary">Export archive…</button>
+        </div>
+        <div id="export-result" class="export-result"></div>
       </section>
 
       <section id="view-settings" class="view prose" hidden>
@@ -149,14 +168,16 @@
         <div class="row"><button id="settings-save" class="primary">Save settings</button><span id="settings-saved" class="hint"></span></div>
 
         <h2>Storage</h2>
-        <p>Your archive lives in <code id="data-dir"></code>. Back up that folder to back up everything.</p>
+        <p>Your archive lives in <code id="data-dir"></code>. Back up that folder to back up everything, including settings and keys. <strong>Export archive</strong> saves your library (not settings or keys) as one <code>.zip</code> you can import on another computer.</p>
         <div class="row">
+          <button id="settings-export">Export archive…</button>
           <button id="open-data">Open data folder</button>
           <button id="folder-choose">Choose a different folder…</button>
           <button id="folder-default" hidden>Use the default folder</button>
         </div>
         <p class="hint" id="folder-hint"></p>
         <div id="folder-choice" class="callout folder-choice" hidden></div>
+        <div id="settings-export-result" class="export-result"></div>
       </section>
 
       <section id="view-about" class="view prose about" hidden>
