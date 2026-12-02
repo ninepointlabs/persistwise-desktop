@@ -61,9 +61,14 @@ pub fn copyright() -> String {
         .unwrap_or_default()
 }
 
-/// LICENSE with each paragraph joined onto one line.
+/// LICENSE with each paragraph joined onto one line. A Windows checkout
+/// may have CRLF line endings, so those are normalised first.
 pub fn license_text() -> String {
-    LICENSE
+    shape_license(LICENSE)
+}
+
+fn shape_license(text: &str) -> String {
+    text.replace("\r\n", "\n")
         .split("\n\n")
         .map(|p| p.split_whitespace().collect::<Vec<_>>().join(" "))
         .filter(|p| !p.is_empty())
@@ -183,6 +188,16 @@ mod tests {
         assert_eq!(words(&shown), words(&repo_file("LICENSE")));
         assert_eq!(shown.split("\n\n").count(), 5, "one line per paragraph");
         assert!(!shown.split("\n\n").any(|p| p.contains('\n')));
+    }
+
+    #[test]
+    fn crlf_license_still_splits_into_paragraphs() {
+        let crlf = LICENSE.replace("\r\n", "\n").replace('\n', "\r\n");
+        assert_eq!(
+            shape_license(&crlf),
+            shape_license(&crlf.replace("\r\n", "\n"))
+        );
+        assert_eq!(shape_license(&crlf).split("\n\n").count(), 5);
     }
 
     #[test]
