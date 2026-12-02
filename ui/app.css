@@ -181,3 +181,20 @@ select option { background: var(--bg2); color: var(--fg); }
 /* Recovery screen: shown instead of the app while the archive folder is missing. */
 .recovery { max-width: 720px; margin: 0 auto; padding: 32px 24px; overflow: auto; }
 body.recovering .layout, body.recovering .save-form { display: none; }
+
+/* About */
+.about-head { display: flex; gap: 16px; align-items: center; margin: 4px 0 8px; }
+.about-head img { flex: none; }
+.about-head h1 { margin: 0 0 2px; }
+.about-head p { margin: 0; }
+.about-tagline { color: var(--muted); }
+.about-facts { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 20px 0 0; align-items: baseline; }
+.about-facts dt { color: var(--muted); font-size: 12.5px; }
+.about-facts dd { margin: 0; overflow-wrap: anywhere; }
+button.small { padding: 2px 8px; margin-left: 6px; font-size: 12.5px; color: var(--accent); }
+.about-license {
+  max-height: 14em; overflow-y: auto; margin: 16px 0 0; padding: 10px 14px;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius);
+  font-family: inherit; font-size: 12.5px; line-height: 1.5; color: var(--fg); white-space: pre-wrap;
+}
+.about-foot { margin-top: 20px; }

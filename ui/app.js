@@ -772,10 +772,74 @@ $("#ipfs-test").addEventListener("click", async () => {
 
 $("#open-data").addEventListener("click", () => invoke("open_data_dir").catch((e) => alert(e)));
 
-async function loadAbout() {
-  const info = await invoke("app_info");
-  $("#about-version").textContent = `Version ${info.version} · ${info.stats.pages} pages · data in ${info.data_dir}`;
+// ---------- about ----------
+
+let about = null;
+
+function setLicenseShown(shown) {
+  $("#about-license-text").hidden = !shown;
+  const b = $("#about-license-toggle");
+  b.textContent = shown ? "Hide" : "Read it";
+  b.setAttribute("aria-expanded", String(shown));
 }
+
+let aboutNoticeTimer = null;
+function aboutNotice(msg, isError = false) {
+  const el = $("#about-notice");
+  el.textContent = msg;
+  el.classList.toggle("problems", isError);
+  clearTimeout(aboutNoticeTimer);
+  aboutNoticeTimer = setTimeout(() => { el.textContent = ""; }, 2500);
+}
+
+// The async Clipboard API, with the older copy command as a fallback for
+// web views that refuse it.
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const t = h("textarea", { style: "position:fixed;opacity:0" });
+    t.value = text;
+    document.body.append(t);
+    t.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { /* not supported */ }
+    t.remove();
+    return ok;
+  }
+}
+
+async function copyFromAbout(text, what) {
+  if (await copyText(text)) aboutNotice(`Copied ${what}.`);
+  else aboutNotice("Could not copy to the clipboard.", true);
+}
+
+async function loadAbout() {
+  setLicenseShown(false);
+  const [facts, info] = await Promise.all([invoke("about_info"), invoke("app_info")]);
+  about = facts;
+  $("#about-name").textContent = facts.name;
+  $("#about-tagline").textContent = facts.tagline;
+  $("#about-version").textContent = `Version ${facts.version}`;
+  $("#about-org").textContent = facts.organization;
+  $("#about-created").textContent = facts.created;
+  $("#about-license").textContent = `${facts.license}, ${facts.copyright}`;
+  $("#about-license-text").textContent = facts.license_text;
+  $("#about-email").textContent = facts.support_email;
+  $("#about-built").textContent = facts.built_with;
+  const pages = info.stats.pages;
+  $("#about-archive").replaceChildren(`${pages.toLocaleString()} ${pages === 1 ? "page" : "pages"} in `, h("code", {}, info.data_dir));
+}
+
+$("#about-license-toggle").addEventListener("click", () => setLicenseShown($("#about-license-text").hidden));
+$("#about-email-send").addEventListener("click", () => invoke("email_support").catch((e) => aboutNotice(`Could not open your email app: ${e}`, true)));
+$("#about-email-copy").addEventListener("click", () => about && copyFromAbout(about.support_email, "the address"));
+$("#about-copy-details").addEventListener("click", () => about && copyFromAbout(about.details, "version details"));
+$("#about-back").addEventListener("click", () => show("pages"));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#view-about").hidden && !e.defaultPrevented) show("pages");
+});
 
 // ---------- Omarchy theme follow (falls back to light/dark system palette) ----------
 
