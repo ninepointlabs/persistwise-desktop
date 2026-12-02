@@ -5,16 +5,20 @@
 //! * [`store`]: the local SQLite archive and its full-text search.
 //! * [`wayback`]: optional backup through the public Save Page Now.
 //! * [`ipfs`]: optional pinning through the user's own node or key.
-//! * [`import`]: bring in a Persistwise web account export.
+//! * [`import`]: bring in a Persistwise export (web account or desktop).
+//! * [`export`]: write the whole archive as an export zip.
+//! * [`pdf`]: gather and merge a saved page or thread into one PDF.
 //! * [`thread`]: save every page of a multi-page thread as one item.
 //! * [`location`]: where the archive lives, and moving it.
 
 pub mod capture;
+pub mod export;
 pub mod feeds;
 pub mod http;
 pub mod import;
 pub mod ipfs;
 pub mod location;
+pub mod pdf;
 pub mod settings;
 pub mod store;
 pub mod text;
