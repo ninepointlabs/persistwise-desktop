@@ -169,3 +169,11 @@ Store submission and anything Windows still wait for Tim.
 ## Recommendations (not done)
 
 - I did not read or edit the v0.1.0 release notes; check that they mention the .deb, .rpm and Arch package and keep the autonomix-cli install line.
+
+## About view upgraded to the Dogear model (branch `feat/about-screen`, 2026-12-02)
+
+- About (sidebar > About) now shows: icon, name, tagline, `Version 0.1.3`; Made by (Nine Point Labs), Created (November 2026; first commit 2026-11-23), License (`MIT License, © 2026 Nine Point Labs` with Read it / Hide for the full text, reset to hidden each time About opens), Support (`help@ninepointlabs.com` with Email and Copy), Privacy, Built with (Tauri, Rust, system web view versions), and the archive's page count and folder. Footer: Copy version details and Back (Esc also goes back). The Linux desktop-entry help stays.
+- Facts live in `src-tauri/src/about.rs`. The license is `include_str!("../../LICENSE")`, so it cannot drift; the license name and copyright line are read from it. New commands: `about_info` (needs no archive) and `email_support` (builds the `mailto:` in Rust and opens it the same way as other links: xdg-open on Linux, the opener plugin elsewhere; no capability change). `build.rs` records the rustc version for "Built with".
+- Copy uses `navigator.clipboard.writeText`, falling back to `document.execCommand("copy")`.
+- Tests: 6 new Rust tests in `about.rs` (license drift, license name/copyright, support address, Created, version matches tauri.conf.json/package.json/Cargo.toml, details lines, mailto). The `--smoke-test` (run in CI on the AppImage under xvfb) now opens About in the real web view and checks the license text, the hidden license pane and the support address.
+- Not done here: PDF and archive export (separate brief), packaging and release assets untouched, no version bump.

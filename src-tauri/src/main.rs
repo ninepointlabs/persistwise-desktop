@@ -3,6 +3,7 @@
 // and the optional backups you turn on.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod about;
 mod background;
 mod hostenv;
 mod poller;
@@ -126,6 +127,18 @@ fn app_info(state: State<AppState>) -> CmdResult<AppInfo> {
         stats: state.store()?.stats().map_err(err)?,
         omarchy: theme::omarchy_theme_dir().is_some(),
     })
+}
+
+/// The About view's facts. Needs no archive.
+#[tauri::command]
+fn about_info() -> about::About {
+    about::current()
+}
+
+/// Opens a new email to support, with the version details as a signature.
+#[tauri::command]
+fn email_support(app: AppHandle) -> CmdResult<()> {
+    open_target(&app, &about::mailto(&about::current().details), true)
 }
 
 #[tauri::command]
@@ -923,6 +936,16 @@ const SMOKE_JS: &str = r##"
       const csp = (r.headers.get("content-security-policy") || "").startsWith("sandbox");
       if (r.status !== 200 || !csp || missing.status !== 404) throw new Error("saved copy protocol misbehaved");
     }
+    // The About view, rendered by the real web view.
+    const facts = await invoke("about_info");
+    show("about");
+    await new Promise((r) => setTimeout(r, 300));
+    const shownLicense = document.querySelector("#about-license-text").textContent;
+    const licensePaneHidden = document.querySelector("#about-license-text").hidden;
+    const supportShown = document.querySelector("#about-email").textContent;
+    out.push("about " + facts.version + ", license " + (shownLicense === facts.license_text ? "ok" : "MISMATCH") + ", support " + supportShown);
+    if (shownLicense !== facts.license_text || !licensePaneHidden || supportShown !== "help@ninepointlabs.com" || facts.version !== info.version) throw new Error("about view misbehaved");
+    show("pages");
     // Feed polling through the real poller thread and its events.
     const feeds = await invoke("list_feeds");
     if (feeds.length) {
@@ -1235,6 +1258,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info,
+            about_info,
+            email_support,
             list_pages,
             get_page,
             list_feeds,

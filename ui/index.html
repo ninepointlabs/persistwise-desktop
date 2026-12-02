@@ -159,13 +159,46 @@
         <div id="folder-choice" class="callout folder-choice" hidden></div>
       </section>
 
-      <section id="view-about" class="view prose" hidden>
-        <h1>About Persistwise Desktop</h1>
-        <p id="about-version"></p>
-        <p>A personal web archive that runs entirely on your own computer. No account, no Nine Point Labs servers, no telemetry. The only network requests it makes are fetching the pages you save, plus the Wayback Machine and IPFS backups if you turn them on.</p>
+      <section id="view-about" class="view prose about" hidden>
+        <div class="about-head">
+          <img src="icon.svg" alt="" width="56" height="56">
+          <div>
+            <h1 id="about-name">Persistwise Desktop</h1>
+            <p id="about-tagline" class="about-tagline"></p>
+            <p id="about-version" class="hint"></p>
+          </div>
+        </div>
+
+        <dl class="about-facts">
+          <dt>Made by</dt>
+          <dd id="about-org"></dd>
+          <dt>Created</dt>
+          <dd id="about-created"></dd>
+          <dt>License</dt>
+          <dd><span id="about-license"></span>
+            <button id="about-license-toggle" class="ghost small" aria-expanded="false" aria-controls="about-license-text">Read it</button></dd>
+          <dt>Support</dt>
+          <dd><span id="about-email"></span>
+            <button id="about-email-send" class="ghost small">Email</button>
+            <button id="about-email-copy" class="ghost small">Copy</button></dd>
+          <dt>Privacy</dt>
+          <dd>No account, no Nine Point Labs servers, no telemetry. Your archive stays in a folder on this computer. Persistwise goes online only to fetch the pages you save and the feeds you follow, and to send backups to the Wayback Machine or IPFS if you turn them on. A copy imported without its images may load them from the original site when you open it.</dd>
+          <dt>Built with</dt>
+          <dd id="about-built"></dd>
+          <dt>Archive</dt>
+          <dd id="about-archive"></dd>
+        </dl>
+
+        <pre id="about-license-text" class="about-license" tabindex="0" hidden></pre>
+
+        <div class="row about-foot">
+          <button id="about-copy-details">Copy version details</button>
+          <button id="about-back" class="primary" title="Esc">Back</button>
+          <span id="about-notice" class="hint" role="status" aria-live="polite"></span>
+        </div>
+
         <h2>Linux: add to your app menu</h2>
         <p>If you run the AppImage without an integrator, start it once from a terminal with <code>--install-desktop-entry</code> to add Persistwise to your app menu and dock (and <code>--remove-desktop-entry</code> to take it out again). <a href="#" data-ext="https://flathub.org/apps/it.mijorus.gearlever">Gear Lever</a> and AppImageLauncher also work.</p>
-        <p class="hint">Made by Nine Point Labs. MIT licensed.</p>
       </section>
     </main>
   </div>
