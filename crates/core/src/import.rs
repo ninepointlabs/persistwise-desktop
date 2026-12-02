@@ -11,6 +11,11 @@
 //! Importing is idempotent: running it again with a newer export updates
 //! what changed and adds what is new (keyed by the web app's ids), so a
 //! local copy can be kept in sync until the web account is retired.
+//!
+//! Persistwise Desktop writes the same format for its own archive export
+//! ([`crate::export`]), with optional fields (all `serde` defaults, so older
+//! readers ignore them): per-item `remote_key`, `origin`, `uid`, a few page
+//! details, and a `threads` list. This importer reads both.
 
 use anyhow::{anyhow, bail, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -36,6 +41,21 @@ pub struct Manifest {
     pub feeds: Vec<ExFeed>,
     #[serde(default)]
     pub posts: Vec<ExPost>,
+    /// Desktop exports: multi-page threads, each listing its posts (by
+    /// manifest `id`) in page order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub threads: Vec<ExThread>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone)]
+pub struct ExThread {
+    pub url: String,
+    pub title: Option<String>,
+    pub saved_at: Option<String>,
+    pub status: Option<String>,
+    pub note: Option<String>,
+    /// Manifest post ids, first page first.
+    pub posts: Vec<i64>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, Default)]
@@ -54,6 +74,13 @@ pub struct ExFeed {
     pub status: Option<String>,
     pub last_polled_at: Option<String>,
     pub created_at: Option<String>,
+    /// Desktop exports: the key this feed is matched by on import, instead
+    /// of `<source.host>:feed:<id>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remote_key: Option<String>,
+    /// Desktop exports: `desktop` or `import`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
@@ -70,6 +97,29 @@ pub struct ExPost {
     pub status: Option<String>,
     pub archive_record: Option<ExArchiveRecord>,
     pub saved_copy: Option<ExSavedCopy>,
+    /// Desktop exports: the key this post is matched by on import, instead
+    /// of `<source.host>:post:<id>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remote_key: Option<String>,
+    /// Desktop exports: `desktop`, `feed` or `import`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
+    /// Desktop exports: the page's local id (32 hex digits), kept so a
+    /// re-import into the same archive finds the page it came from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uid: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub final_url: Option<String>,
+    /// Content type of the page even when there is no saved copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_type: Option<String>,
+    /// When an imported copy had its images and styles embedded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub localized_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assets_inlined: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assets_failed: Option<i64>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
@@ -85,6 +135,12 @@ pub struct ExArchiveRecord {
     pub archived_at: Option<String>,
     pub pin_failed_at: Option<String>,
     pub last_error: Option<String>,
+    /// Desktop exports: the Wayback and IPFS errors separately (the web app
+    /// has one `last_error`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wayback_error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ipfs_error: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
@@ -105,6 +161,8 @@ pub struct Report {
     pub copies_saved: usize,
     pub copies_unchanged: usize,
     pub copies_missing: usize,
+    #[serde(default)]
+    pub threads: usize,
     pub problems: Vec<String>,
 }
 
@@ -221,7 +279,15 @@ pub fn import(store: &Store, path: &Path) -> Result<Report> {
     let mut feed_ids = std::collections::HashMap::new();
 
     for f in &m.feeds {
-        let key = format!("{host}:feed:{}", f.id);
+        let key = f
+            .remote_key
+            .clone()
+            .filter(|k| !k.trim().is_empty())
+            .unwrap_or_else(|| format!("{host}:feed:{}", f.id));
+        let origin = f
+            .origin
+            .as_deref()
+            .filter(|o| matches!(*o, "desktop" | "import"));
         let (id, created) = store.upsert_feed(
             &key,
             &f.url,
@@ -230,6 +296,7 @@ pub fn import(store: &Store, path: &Path) -> Result<Report> {
             f.status.as_deref(),
             f.last_polled_at.as_deref(),
             f.created_at.as_deref(),
+            origin,
         )?;
         feed_ids.insert(f.id, id);
         if created {
@@ -239,14 +306,84 @@ pub fn import(store: &Store, path: &Path) -> Result<Report> {
         }
     }
 
+    let mut page_ids = std::collections::HashMap::new();
     for p in &m.posts {
-        if let Err(e) = import_post(store, &mut src, &host, p, &feed_ids, &mut report) {
+        match import_post(store, &mut src, &host, p, &feed_ids, &mut report) {
+            Ok(id) => {
+                page_ids.insert(p.id, id);
+            }
+            Err(e) => report
+                .problems
+                .push(format!("post {} ({}): {e:#}", p.id, p.url)),
+        }
+    }
+
+    for t in &m.threads {
+        if let Err(e) = import_thread(store, t, &page_ids) {
             report
                 .problems
-                .push(format!("post {} ({}): {e:#}", p.id, p.url));
+                .push(format!("thread {:?} ({}): {e:#}", t.title, t.url));
+        } else {
+            report.threads += 1;
         }
     }
     Ok(report)
+}
+
+/// Rebuilds a thread from its posts, after they were imported. Idempotent:
+/// if any of its pages is already in a thread, that thread is reused.
+fn import_thread(
+    store: &Store,
+    t: &ExThread,
+    page_ids: &std::collections::HashMap<i64, i64>,
+) -> Result<()> {
+    let pages: Vec<i64> = t
+        .posts
+        .iter()
+        .filter_map(|id| page_ids.get(id).copied())
+        .collect();
+    if pages.is_empty() {
+        bail!("none of its pages were imported");
+    }
+    let saved_at = t.saved_at.clone().unwrap_or_else(util::now);
+    let status = match t.status.as_deref() {
+        Some("partial") => "partial",
+        _ => "complete",
+    };
+    let mut existing = None;
+    for &pid in &pages {
+        if let Some((tid, _)) = store.thread_of_page(pid)? {
+            existing = Some(tid);
+            break;
+        }
+    }
+    let tid = match existing {
+        Some(tid) => {
+            store.set_thread_meta(
+                tid,
+                t.title.as_deref(),
+                &saved_at,
+                status,
+                t.note.as_deref(),
+            )?;
+            tid
+        }
+        None => store.create_thread_at(
+            &t.url,
+            t.title.as_deref(),
+            &saved_at,
+            status,
+            t.note.as_deref(),
+        )?,
+    };
+    for (i, pid) in pages.iter().enumerate() {
+        store.set_thread_page(tid, *pid, i as i64)?;
+    }
+    Ok(())
+}
+
+fn valid_uid(uid: &str) -> bool {
+    uid.len() == 32 && uid.chars().all(|c| c.is_ascii_hexdigit())
 }
 
 fn import_post(
@@ -256,9 +393,26 @@ fn import_post(
     p: &ExPost,
     feed_ids: &std::collections::HashMap<i64, i64>,
     report: &mut Report,
-) -> Result<()> {
-    let key = format!("{host}:post:{}", p.id);
+) -> Result<i64> {
+    let key = p
+        .remote_key
+        .clone()
+        .filter(|k| !k.trim().is_empty())
+        .unwrap_or_else(|| format!("{host}:post:{}", p.id));
     let mut existing = store.page_by_remote_key(&key)?;
+    // A desktop export imported back into the archive it came from: the
+    // page is found by its local id.
+    let uid = p.uid.as_deref().filter(|u| valid_uid(u));
+    let mut uid_free = true;
+    if let Some(uid) = uid {
+        if let Some((page, rk)) = store.page_by_uid(uid)? {
+            uid_free = false;
+            if existing.is_none() && rk.as_deref().is_none_or(|k| k == key) {
+                store.set_remote_key(page.id, &key)?;
+                existing = Some(page);
+            }
+        }
+    }
     // The same entry may already have been saved by local feed polling.
     if existing.is_none() {
         if let (Some(fid), Some(guid)) = (
@@ -293,15 +447,26 @@ fn import_post(
         .saved_copy
         .as_ref()
         .and_then(|s| s.content_type.clone())
+        .or_else(|| p.content_type.clone())
+        .filter(|c| !c.trim().is_empty())
         .unwrap_or_else(|| "text/html".into());
     let ext = crate::capture::ext_for(&content_type);
     let body_text = match &copy {
         Some((bytes, _)) if ext == "html" => text::extract(&util::decode_html(bytes, None)).text,
+        // Plain text and other text/* copies are searchable as they are.
+        Some((bytes, _)) if content_type.starts_with("text/") => String::from_utf8_lossy(bytes)
+            .chars()
+            .take(text::MAX_TEXT_BYTES)
+            .collect(),
         _ => String::new(),
+    };
+    let origin = match p.origin.as_deref() {
+        Some(o @ ("desktop" | "feed" | "import")) => o.to_string(),
+        _ => "import".to_string(),
     };
     let new = NewPage {
         url: p.url.clone(),
-        final_url: None,
+        final_url: p.final_url.clone(),
         title: p.title.clone(),
         author: p.author.clone(),
         feed_id: p.feed_id.and_then(|f| feed_ids.get(&f).copied()),
@@ -310,9 +475,9 @@ fn import_post(
         saved_at: p.fetched_at.clone().or_else(|| p.created_at.clone()),
         content_type,
         body_text,
-        assets_inlined: 0,
-        assets_failed: 0,
-        origin: "import".into(),
+        assets_inlined: p.assets_inlined.unwrap_or(0),
+        assets_failed: p.assets_failed.unwrap_or(0),
+        origin,
         remote_key: Some(key),
     };
 
@@ -341,12 +506,22 @@ fn import_post(
                 }
                 None => None,
             };
+            let wrote = file.is_some();
             store.update_imported_page(page.id, &new, file)?;
+            if wrote && page.localized_at.is_none() {
+                if let Some(at) = p.localized_at.as_deref() {
+                    store.set_localized_at(page.id, at)?;
+                }
+            }
             report.pages_updated += 1;
             page
         }
         None => {
-            let uid = util::new_uid();
+            // Keep the exported local id when this archive does not use it.
+            let uid = match uid {
+                Some(u) if uid_free => u.to_ascii_lowercase(),
+                _ => util::new_uid(),
+            };
             let file = match &copy {
                 Some((bytes, _)) => {
                     report.copies_saved += 1;
@@ -355,7 +530,11 @@ fn import_post(
                 None => None,
             };
             report.pages_created += 1;
-            store.insert_page(new, file, &uid)?
+            let page = store.insert_page(new, file, &uid)?;
+            if let Some(at) = p.localized_at.as_deref() {
+                store.set_localized_at(page.id, at)?;
+            }
+            page
         }
     };
 
@@ -366,6 +545,8 @@ fn import_post(
         .filter(|s| !s.is_empty());
     let cid = ar.and_then(|a| a.cid.as_deref()).filter(|s| !s.is_empty());
     let err = ar.and_then(|a| a.last_error.as_deref());
+    let wb_err = ar.and_then(|a| a.wayback_error.as_deref()).or(err);
+    let ipfs_err = ar.and_then(|a| a.ipfs_error.as_deref()).or(err);
     let wb_status = match (wb_url, ar.and_then(|a| a.wayback_failed_at.as_deref())) {
         (Some(_), _) => "done",
         (None, Some(_)) => "failed",
@@ -381,18 +562,22 @@ fn import_post(
         (
             wb_status,
             wb_url,
-            if wb_status == "failed" { err } else { None },
+            if wb_status == "failed" { wb_err } else { None },
             ar.and_then(|a| a.wayback_submitted_at.as_deref()),
         ),
         (
             ipfs_status,
             cid,
             ar.and_then(|a| a.pin_service.as_deref()),
-            if ipfs_status == "failed" { err } else { None },
+            if ipfs_status == "failed" {
+                ipfs_err
+            } else {
+                None
+            },
             ar.and_then(|a| a.archived_at.as_deref()),
         ),
     )?;
-    Ok(())
+    Ok(page.id)
 }
 
 #[cfg(test)]
