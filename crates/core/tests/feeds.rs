@@ -257,7 +257,7 @@ fn a_later_web_import_adopts_polled_feeds_and_keeps_local_copies() {
     feeds::poll_all(&store, None, &opts(&s.server.base, false), &mut |_| {}).unwrap();
     let local = store.list_pages(Some("First"), None, 10, 0).unwrap()[0].clone();
 
-    // An export of the same feed from the web app.
+    // An export of the same feed from another archive.
     let ex = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(ex.path().join("saved-copies")).unwrap();
     let web_html = b"<html><body>web copy</body></html>";
@@ -295,6 +295,6 @@ fn a_later_web_import_adopts_polled_feeds_and_keeps_local_copies() {
     );
     assert_eq!(
         after.wayback_status, "done",
-        "the web app's Wayback link is merged in"
+        "the export's Wayback link is merged in"
     );
 }

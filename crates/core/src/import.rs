@@ -1,6 +1,6 @@
 //! Imports a Persistwise export (format `persistwise-export`,
-//! version 1): web account exports and Persistwise Desktop archive exports.
-//! The format is defined by the types and the reader below.
+//! version 1), as written by [`crate::export`]. The format is described in
+//! `docs/export-format.md` and defined by the types and the reader below.
 //!
 //! The export is a `.zip` (or the same files unpacked into a folder):
 //!
@@ -10,13 +10,12 @@
 //! ```
 //!
 //! Importing is idempotent: running it again with a newer export updates
-//! what changed and adds what is new (keyed by the web app's ids), so a
-//! local copy can be kept in sync until the web account is retired.
+//! what changed and adds what is new, keyed by each item's `remote_key` (or
+//! `<source.host>:<kind>:<id>` when an item has none).
 //!
-//! Persistwise Desktop writes the same format for its own archive export
-//! ([`crate::export`]), with optional fields (all `serde` defaults, so older
-//! readers ignore them): per-item `remote_key`, `origin`, `uid`, a few page
-//! details, and a `threads` list. This importer reads both.
+//! Many fields are optional (`serde` defaults), so older and newer files of
+//! the same version still read: per-item `remote_key`, `origin`, `uid`, a
+//! few page details, and a `threads` list.
 
 use anyhow::{anyhow, bail, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -136,8 +135,8 @@ pub struct ExArchiveRecord {
     pub archived_at: Option<String>,
     pub pin_failed_at: Option<String>,
     pub last_error: Option<String>,
-    /// Desktop exports: the Wayback and IPFS errors separately (the web app
-    /// has one `last_error`).
+    /// The Wayback and IPFS errors separately (older files have only
+    /// `last_error`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wayback_error: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -485,7 +484,7 @@ fn import_post(
     let page = match existing {
         Some(page) => {
             // A copy this computer saved itself (fully inlined) is kept over
-            // the web app's HTML; imported copies are refreshed when changed.
+            // the imported HTML; imported copies are refreshed when changed.
             // Same for an imported copy whose images were embedded since.
             let local_is_better = (page.origin != "import" || page.localized_at.is_some())
                 && store.file_path(&page).is_some();
@@ -539,7 +538,7 @@ fn import_post(
         }
     };
 
-    // Wayback and IPFS results exactly as the web app recorded them.
+    // Wayback and IPFS results exactly as the export recorded them.
     let ar = p.archive_record.as_ref();
     let wb_url = ar
         .and_then(|a| a.wayback_url.as_deref())

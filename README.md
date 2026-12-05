@@ -154,8 +154,7 @@ its copy and named in the report; the rest of the export carries on.
 Import the zip on this or another computer with **Import archive** (or
 `persistwise-desktop --import <file.zip>`). It is the same format the importer
 already reads, so importing it again, or into the archive it came from, never
-makes duplicates; pages that came from the Persistwise website keep their web
-ids, so a later web export still updates them instead of adding copies.
+makes duplicates.
 
 Without a window:
 
@@ -175,7 +174,7 @@ back up the archive folder itself.
 The zip also holds `archive.warc.gz` (WARC 1.1, one record per saved copy) for
 other web-archive tools; untick "Also include a WARC file" (or pass
 `--no-warc`) to leave it out, which roughly halves the size. Import does not
-need it.
+need it. Format details: [docs/export-format.md](docs/export-format.md).
 
 ## Export a page or thread as PDF
 
@@ -191,10 +190,7 @@ left out and named.
 
 The PDF can only be as good as the saved copy (see Known limits): pages that
 build their content with JavaScript, threads that only load more pages by
-scrolling, and pages behind a login print as they were saved. A copy imported
-from the Persistwise website whose images were never embedded prints without
-them; use **Embed images now** (or wait for the next feed check) and export
-again. PDF export needs the window; there is no command-line flag for it.
+scrolling, and pages behind a login print as they were saved. PDF export needs the window; there is no command-line flag for it.
 
 ## Where your archive lives
 
@@ -312,9 +308,6 @@ the tray icon to quit. The Flatpak checks feeds while it is open.
   a rendered browser tab. Pages behind a login are saved as a logged-out visitor sees them.
 * Video and audio are linked, not embedded. Very large pages are capped (25 MB
   page, 8 MB per resource, 60 MB per save).
-* Imported copies need the network for their images until Persistwise has
-  embedded them (a batch per feed check), and images that have since vanished
-  from the original site cannot be recovered.
 * Thread saving follows next-page links in the HTML the site sends. Forums
   that only load later pages with JavaScript (infinite scroll with no page
   links) save as a single page.

@@ -178,7 +178,7 @@ fn fixture_survives_export_and_reimport() {
     assert_eq!(m.version, 1);
     assert_eq!(m.source.app.as_deref(), Some("persistwise-desktop"));
     assert_eq!(m.source.host.as_deref(), Some("persistwise-desktop"));
-    // Web ids survive as keys.
+    // Keys from the original export survive.
     let keys: Vec<_> = m
         .posts
         .iter()
@@ -225,7 +225,7 @@ fn fixture_survives_export_and_reimport() {
         }
     }
 
-    // Importing again, or the original web export, adds nothing.
+    // Importing again, or the original export, adds nothing.
     assert_no_new(&import(&b, &zip).unwrap());
     assert_no_new(&import(&b, &fixture()).unwrap());
     assert_eq!(b.stats().unwrap().pages, 3);
@@ -447,7 +447,7 @@ fn desktop_archive_round_trips() {
     assert_eq!(manual.ipfs_error.as_deref(), Some("node unreachable"));
     assert_eq!(manual.assets_inlined, 4);
 
-    // No duplicates: again into B, into A itself, and the web export again.
+    // No duplicates: again into B, into A itself, and the original export again.
     assert_no_new(&import(&b, &zip).unwrap());
     assert_no_new(&import(&a, &zip).unwrap());
     assert_no_new(&import(&b, &fixture()).unwrap());

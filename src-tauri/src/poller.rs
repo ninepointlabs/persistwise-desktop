@@ -85,7 +85,7 @@ impl Poller {
                 };
                 let result = feeds::poll_all(&store, target, &opts, &mut on_change);
                 // Scheduled and "check all" runs also embed images into a few
-                // more copies imported from the Persistwise website.
+                // more imported copies that still link to them.
                 if target.is_none() && result.is_ok() {
                     persistwise_core::localize_imported(&store, 25, &opts.capture, &mut on_change);
                 }

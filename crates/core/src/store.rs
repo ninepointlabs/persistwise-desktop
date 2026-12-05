@@ -639,7 +639,7 @@ impl Store {
             .optional()?)
     }
 
-    /// Links an existing page to a web-export record so later imports update it.
+    /// Links an existing page to an export record so later imports update it.
     pub fn set_remote_key(&self, id: i64, key: &str) -> Result<()> {
         self.conn().execute(
             "UPDATE pages SET remote_key = ?2 WHERE id = ?1",

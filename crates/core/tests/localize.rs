@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 /// An export whose saved copy links its image and stylesheet on `base`,
-/// like the Persistwise website stored pages.
+/// as some older exports stored pages.
 fn export_dir(base: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(dir.path().join("saved-copies")).unwrap();
