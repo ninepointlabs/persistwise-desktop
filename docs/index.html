@@ -3,18 +3,21 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Persistwise — thank you, and hello Persistwise Desktop</title>
-    <meta name="description" content="Persistwise on the web has closed. Thank you for trying it. Persistwise Desktop is a personal web archive that runs on your own computer, free on Linux.">
+    <title>Persistwise Desktop: a personal web archive on your own computer</title>
+    <meta name="description" content="Persistwise Desktop saves full offline copies of the web pages you care about, follows blogs and newsletters, and keeps it all searchable in a folder on your computer. Free on Linux. No account, no telemetry.">
     <link rel="canonical" href="https://persistwise.com/">
     <meta name="application-name" content="Persistwise">
     <meta name="color-scheme" content="light dark">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Persistwise">
-    <meta property="og:title" content="Persistwise — thank you, and hello Persistwise Desktop">
-    <meta property="og:description" content="Persistwise on the web has closed. Persistwise Desktop is a personal web archive that runs on your own computer, free on Linux.">
+    <meta property="og:title" content="Persistwise Desktop: a personal web archive on your own computer">
+    <meta property="og:description" content="Save full offline copies of web pages, follow blogs and newsletters, and search everything you saved. Free on Linux. No account, no telemetry.">
     <meta property="og:url" content="https://persistwise.com/">
-    <meta property="og:image" content="https://persistwise.com/icon.png">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="https://persistwise.com/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The Persistwise Desktop window, listing saved pages with their Saved locally and Wayback badges.">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.ico" sizes="48x48">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="icon" href="icon-32.png" type="image/png" sizes="32x32">
@@ -32,67 +35,226 @@
       <div class="wrap">
         <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28">Persistwise</a>
         <nav aria-label="On this page">
-          <a href="#farewell">Thank you</a>
-          <a href="#desktop">Persistwise Desktop</a>
+          <a href="#features">Features</a>
+          <a href="#privacy">Privacy</a>
           <a href="#download">Download</a>
-          <a href="#bring-your-data">Bring your data</a>
+          <a href="https://github.com/ninepointlabs/persistwise-desktop">GitHub</a>
         </nav>
       </div>
     </header>
 
-    <main id="main" class="wrap">
-      <section id="farewell" class="measure" aria-labelledby="farewell-title">
-        <h1 id="farewell-title">Persistwise on the web has closed. Thank you.</h1>
-        <p class="lede">
-          Persistwise set out to keep your writing safe even if the platform
-          it was published on goes away. The website watched your feeds and
-          kept each new post on the Wayback Machine, on IPFS and in a copy of
-          its own.
-        </p>
-        <p>
-          We decided to close the website. To everyone who signed up, tried it, sent a
-          note or told a friend: thank you. You helped shape what comes next.
-        </p>
-        <h2 id="timeline">What happens now</h2>
-        <ul class="plain">
-          <li>The website has closed.</li>
-          <li>Wayback Machine snapshots are public and kept by the Internet
-            Archive, so they stay where they are.</li>
-        </ul>
+    <main id="main">
+      <section class="hero wrap" aria-labelledby="hero-title">
+        <div class="measure">
+          <h1 id="hero-title">Keep your own copy of the web you care about.</h1>
+          <p class="lede">
+            Persistwise Desktop is a personal web archive that runs entirely on
+            your computer. Paste a link and it saves a full copy of the page that
+            opens offline. Follow blogs and newsletters and every new post is
+            saved for you. Search all of it, any time, without a connection.
+          </p>
+          <p class="actions">
+            <a class="button" href="#download">Download for Linux</a>
+            <a class="button secondary" href="https://github.com/ninepointlabs/persistwise-desktop">Source on GitHub</a>
+          </p>
+          <p class="small">Free on Linux. No account, no Nine Point Labs servers, no telemetry.</p>
+        </div>
+        <figure class="shot hero-shot">
+          <img src="screenshots/library.webp"
+               srcset="screenshots/library.webp 1440w, screenshots/library@2x.webp 2880w"
+               sizes="(min-width: 72rem) 69rem, 100vw"
+               width="1440" height="900"
+               alt="The Persistwise Desktop window. A sidebar has a search box, All pages with 43 items, and three followed feeds: Latest Linux Kernel Versions, Mozilla Hacks and Rust Blog. The main list shows saved pages such as RFC 9309: Robots Exclusion Protocol, What is Free Software? from gnu.org, and Wikipedia's Link rot and Web archiving articles, each with its site, save date, size, and Saved locally and Wayback badges.">
+          <figcaption>Your library: every saved page, with where it came from and where it is backed up.</figcaption>
+        </figure>
       </section>
 
-      <section id="desktop" class="measure" aria-labelledby="desktop-title">
-        <h2 id="desktop-title">Hello, Persistwise Desktop</h2>
-        <p class="lede">
-          The same idea, now on your own computer: a personal web archive
-          with no account and no Persistwise servers.
-        </p>
-        <ul class="plain">
-          <li><strong>Save any page.</strong> Paste a link and Persistwise keeps a
-            full copy (text, styles, images, icons and fonts) in one file that
-            opens offline.</li>
-          <li><strong>Watch your feeds.</strong> Follow a blog, newsletter or social
-            feed (RSS, Atom or JSON Feed). Every new post is saved automatically.</li>
-          <li><strong>Browse and search</strong> everything you saved, offline.</li>
-          <li><strong>Wayback Machine.</strong> Pages are also sent to the Internet
-            Archive's Save Page Now (on by default, easy to turn off).</li>
-          <li><strong>IPFS, if you want it.</strong> Optional pinning to your own IPFS
-            node or with your own Pinata key. Off by default.</li>
-          <li><strong>Your data stays with you.</strong> Everything lives in a folder
-            on your computer. No telemetry.</li>
-        </ul>
-        <p>
-          Persistwise Desktop is free on Linux. A Windows version through the
-          Microsoft Store is planned.
-        </p>
+      <section id="features" class="features wrap" aria-labelledby="features-title">
+        <h2 id="features-title" class="visually-hidden">What Persistwise does</h2>
+
+        <article class="feature flip" aria-labelledby="f-save">
+          <div class="text">
+            <h3 id="f-save">A full copy of any page, in one file</h3>
+            <p>
+              Paste a link and press Save. Persistwise downloads the page with
+              its stylesheets, images, icons and fonts, and keeps it as one
+              self-contained file that opens with no network. Scripts are
+              removed, so a saved copy is a quiet, static snapshot.
+            </p>
+            <p>
+              Saved copies open inside the app in a sandbox, next to the
+              original address and its Wayback Machine snapshot. PDFs, images
+              and other files are kept exactly as they are.
+            </p>
+          </div>
+          <figure class="shot">
+            <img src="screenshots/reader.webp"
+                 srcset="screenshots/reader.webp 1440w, screenshots/reader@2x.webp 2880w"
+                 sizes="(min-width: 72rem) 40rem, 100vw"
+                 width="1440" height="900" loading="lazy"
+                 alt="A saved copy of the Wikipedia article Link rot open in Persistwise. A toolbar above it offers Open original, Open in Wayback, Capture again, Pin to IPFS, Open file, Export PDF and Delete, and a line below notes the save date, the size and that 134 resources were inlined.">
+          </figure>
+        </article>
+
+        <article class="feature" aria-labelledby="f-feeds">
+          <div class="text">
+            <h3 id="f-feeds">Follow blogs, newsletters and feeds</h3>
+            <p>
+              Add a feed (RSS, Atom or JSON Feed), or just the site's address,
+              and Persistwise saves a full copy of every new post. It checks
+              every 15 minutes while it is open, and you can change that or
+              check by hand.
+            </p>
+            <p>
+              On Linux, one setting keeps feeds checked while the app is closed,
+              using a systemd user timer on your own computer.
+            </p>
+          </div>
+          <figure class="shot">
+            <img src="screenshots/feeds.webp"
+                 srcset="screenshots/feeds.webp 1440w, screenshots/feeds@2x.webp 2880w"
+                 sizes="(min-width: 72rem) 40rem, 100vw"
+                 width="1440" height="900" loading="lazy"
+                 alt="The Rust Blog feed selected in the sidebar, with Check now, Pause and Stop following buttons. Below, its saved posts are listed with publish dates and sizes, including Announcing Rust 1.100.1, Enabling the parallel frontend on nightly and Google Summer of Code 2026 results.">
+          </figure>
+        </article>
+
+        <article class="feature flip" aria-labelledby="f-search">
+          <div class="text">
+            <h3 id="f-search">Search everything, offline</h3>
+            <p>
+              Titles, addresses, the full text of every page and the names of
+              your feeds are indexed on your computer. Results are ranked and
+              show the matching words in context, with or without a connection.
+            </p>
+          </div>
+          <figure class="shot">
+            <img src="screenshots/search.webp"
+                 srcset="screenshots/search.webp 1440w, screenshots/search@2x.webp 2880w"
+                 sizes="(min-width: 72rem) 40rem, 100vw"
+                 width="1440" height="900" loading="lazy"
+                 alt="A search for the word archive. Results include Wikipedia's Web archiving and Link rot articles and several Linux kernel release pages, each with a short excerpt where the matching word is highlighted.">
+          </figure>
+        </article>
+
+        <article class="feature" aria-labelledby="f-backup">
+          <div class="text">
+            <h3 id="f-backup">Wayback Machine and IPFS, if you want them</h3>
+            <p>
+              Each page you save can also go to the Internet Archive's free,
+              public Save Page Now, and Persistwise records the snapshot link.
+              It is on by default and easy to turn off, for every save or just
+              one. If the Wayback Machine is busy, your local copy is still saved
+              and you can try again later.
+            </p>
+            <p>
+              IPFS is optional and off by default. Pin pages to your own IPFS
+              node, or with your own Pinata key. Keys stay on your computer.
+            </p>
+          </div>
+          <div class="shot-stack">
+            <figure class="shot">
+              <img src="screenshots/settings-wayback.webp"
+                   srcset="screenshots/settings-wayback.webp 780w, screenshots/settings-wayback@2x.webp 1560w"
+                   sizes="(min-width: 72rem) 40rem, 100vw"
+                   width="780" height="165" loading="lazy"
+                   alt="The Wayback Machine section of Settings, explaining that pages are sent to the Internet Archive's public Save Page Now, with the option Send pages to the Wayback Machine ticked.">
+            </figure>
+            <figure class="shot">
+              <img src="screenshots/settings-ipfs.webp"
+                   srcset="screenshots/settings-ipfs.webp 780w, screenshots/settings-ipfs@2x.webp 1560w"
+                   sizes="(min-width: 72rem) 40rem, 100vw"
+                   width="780" height="380" loading="lazy"
+                   alt="The IPFS section of Settings with three choices: Off (selected), My own IPFS node, and My own Pinata key.">
+            </figure>
+          </div>
+        </article>
+
+        <article class="feature flip" aria-labelledby="f-export">
+          <div class="text">
+            <h3 id="f-export">Export your archive, or any page as a PDF</h3>
+            <p id="export-next" class="note">
+              New in the next release, after version <span data-release-version>0.1.3</span>.
+            </p>
+            <p>
+              Export archive writes your whole library to one zip: feeds, saved
+              pages and threads, Wayback and IPFS links, and every saved copy
+              exactly as stored, with an optional WARC file for other
+              web-archive tools. Import it on this or another computer to move
+              or restore your library, with no duplicates.
+            </p>
+            <p>
+              In the reader, Export PDF saves the page you are reading, or a
+              whole saved thread as one PDF, printed from the copy on your
+              computer without going online.
+            </p>
+          </div>
+          <figure class="shot">
+            <img src="screenshots/export.webp"
+                 srcset="screenshots/export.webp 780w, screenshots/export@2x.webp 1560w"
+                 sizes="(min-width: 72rem) 40rem, 100vw"
+                 width="780" height="310" loading="lazy"
+                 alt="The Export archive screen, explaining what goes into the zip and that settings and API keys are left out, with a ticked option to also include a WARC file and an Export archive button.">
+          </figure>
+        </article>
+
+        <article class="feature text-only" aria-labelledby="f-threads">
+          <div class="text">
+            <h3 id="f-threads">Whole forum threads as one item</h3>
+            <p>
+              Tick Save the whole thread and Persistwise follows the thread's
+              next-page links on the same site, saves every page (up to 100) as
+              its own offline copy, and shows them together with a page picker.
+              Save it again later and only new pages and the last page are
+              fetched.
+            </p>
+          </div>
+        </article>
       </section>
 
-      <section id="download" aria-labelledby="download-title">
+      <section id="privacy" class="band" aria-labelledby="privacy-title">
+        <div class="wrap measure">
+          <h2 id="privacy-title">Your archive stays with you</h2>
+          <p>
+            There is no account and no Nine Point Labs server, and the app sends
+            no telemetry. Everything lives in one folder on your computer, so
+            backing up that folder backs up everything. You can move it to
+            another disk or a synced folder from Settings.
+          </p>
+          <p>
+            Persistwise goes online only to fetch the pages you save and the
+            feeds you follow, and to send backups to the Wayback Machine or
+            IPFS when you have them turned on.
+          </p>
+        </div>
+      </section>
+
+      <section id="download" class="wrap" aria-labelledby="download-title">
         <div class="measure">
           <h2 id="download-title">Download for Linux</h2>
           <p>
-            Version 0.1.3, for any 64-bit (x86_64) Linux. Pick the format that
-            suits your system. Each file has a SHA-256 checksum next to it.
+            Version <span data-release-version>0.1.3</span>, for any 64-bit
+            (x86_64) Linux. Pick the format that suits your system. Each file
+            has a SHA-256 checksum next to it.
+          </p>
+        </div>
+
+        <div class="omarchy measure" aria-labelledby="omarchy-title">
+          <h3 id="omarchy-title">On Omarchy</h3>
+          <p>
+            Install it with
+            <a href="https://github.com/ninepointlabs/autonomix-cli">autonomix-cli</a>:
+          </p>
+          <pre tabindex="0"><code>autonomix-cli add https://github.com/ninepointlabs/persistwise-desktop</code></pre>
+          <!-- When persistwise-desktop is in the Omarchy package repo, add it here:
+          <p>Or from the Omarchy package repo:</p>
+          <pre><code>omarchy pkg add persistwise-desktop</code></pre>
+          -->
+          <p>
+            Or download the AppImage below and run it once with
+            <code>--install-desktop-entry</code> to add it to Walker and the dock.
+            Persistwise follows your Omarchy theme and changes with it when you
+            switch themes.
           </p>
         </div>
 
@@ -103,8 +265,8 @@
               <span>Any distro: download, make it executable, run.</span>
             </div>
             <div class="get">
-              <a class="button" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-x86_64.AppImage">Download AppImage</a>
-              <a class="sha" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-x86_64.AppImage.sha256" aria-label="SHA-256 checksum for the AppImage">SHA-256</a>
+              <a class="button" data-asset="appimage" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-x86_64.AppImage">Download AppImage</a>
+              <a class="sha" data-asset="appimage-sha" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-x86_64.AppImage.sha256" aria-label="SHA-256 checksum for the AppImage">SHA-256</a>
             </div>
           </li>
           <li>
@@ -113,8 +275,8 @@
               <span>A self-hosted bundle (not on Flathub). Uses the GNOME 50 runtime.</span>
             </div>
             <div class="get">
-              <a class="button" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-x86_64.flatpak">Download Flatpak</a>
-              <a class="sha" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-x86_64.flatpak.sha256" aria-label="SHA-256 checksum for the Flatpak">SHA-256</a>
+              <a class="button" data-asset="flatpak" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-x86_64.flatpak">Download Flatpak</a>
+              <a class="sha" data-asset="flatpak-sha" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-x86_64.flatpak.sha256" aria-label="SHA-256 checksum for the Flatpak">SHA-256</a>
             </div>
           </li>
           <li>
@@ -123,8 +285,8 @@
               <span>Ubuntu 22.04 or newer.</span>
             </div>
             <div class="get">
-              <a class="button" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop_0.1.3_amd64.deb">Download .deb</a>
-              <a class="sha" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop_0.1.3_amd64.deb.sha256" aria-label="SHA-256 checksum for the .deb">SHA-256</a>
+              <a class="button" data-asset="deb" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop_0.1.3_amd64.deb">Download .deb</a>
+              <a class="sha" data-asset="deb-sha" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop_0.1.3_amd64.deb.sha256" aria-label="SHA-256 checksum for the .deb">SHA-256</a>
             </div>
           </li>
           <li>
@@ -133,8 +295,8 @@
               <span>Install with your package manager.</span>
             </div>
             <div class="get">
-              <a class="button" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-1.x86_64.rpm">Download .rpm</a>
-              <a class="sha" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-1.x86_64.rpm.sha256" aria-label="SHA-256 checksum for the .rpm">SHA-256</a>
+              <a class="button" data-asset="rpm" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-1.x86_64.rpm">Download .rpm</a>
+              <a class="sha" data-asset="rpm-sha" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-0.1.3-1.x86_64.rpm.sha256" aria-label="SHA-256 checksum for the .rpm">SHA-256</a>
             </div>
           </li>
           <li>
@@ -144,63 +306,47 @@
                 with the <code>PKGBUILD</code> on the release page.</span>
             </div>
             <div class="get">
-              <a class="button" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-bin-0.1.3-1-x86_64.pkg.tar.zst">Download for Arch</a>
-              <a class="sha" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-bin-0.1.3-1-x86_64.pkg.tar.zst.sha256" aria-label="SHA-256 checksum for the Arch package">SHA-256</a>
+              <a class="button" data-asset="arch" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-bin-0.1.3-1-x86_64.pkg.tar.zst">Download for Arch</a>
+              <a class="sha" data-asset="arch-sha" href="https://github.com/ninepointlabs/persistwise-desktop/releases/download/v0.1.3/persistwise-desktop-bin-0.1.3-1-x86_64.pkg.tar.zst.sha256" aria-label="SHA-256 checksum for the Arch package">SHA-256</a>
             </div>
           </li>
         </ul>
 
         <div class="measure">
           <p>
-            On Omarchy, or anywhere you use
-            <a href="https://github.com/ninepointlabs/autonomix-cli">autonomix-cli</a>:
-          </p>
-          <pre><code>autonomix-cli add https://github.com/ninepointlabs/persistwise-desktop</code></pre>
-          <p>
             Install steps for each format, and the <code>PKGBUILD</code>, are on the
-            <a href="https://github.com/ninepointlabs/persistwise-desktop/releases/tag/v0.1.3">v0.1.3 release page</a>
+            <a data-release-link href="https://github.com/ninepointlabs/persistwise-desktop/releases/tag/v0.1.3">release page</a>
             and in the <a href="https://github.com/ninepointlabs/persistwise-desktop#install-on-linux">README</a>.
+            Without Omarchy, Persistwise uses its own light or dark look,
+            following your system.
           </p>
+          <h3>Windows and macOS</h3>
+          <p>
+            A paid Windows edition through the Microsoft Store is planned and not
+            available yet. There is no macOS version.
+          </p>
+          <h3>Good to know</h3>
+          <ul class="plain">
+            <li>Pages that build their content with JavaScript after loading may
+              save incompletely, and pages behind a login are saved as a
+              logged-out visitor sees them.</li>
+            <li>Video and audio are linked, not embedded. Very large pages are
+              capped.</li>
+            <li>There is no mobile app.</li>
+          </ul>
         </div>
-      </section>
-
-      <section id="bring-your-data" class="measure" aria-labelledby="data-title">
-        <h2 id="data-title">Bring your web data over</h2>
-        <p>
-          Moving is a one-time step. Your feeds, posts, Wayback and IPFS links
-          and saved copies come over, and the desktop app carries on checking
-          your feeds.
-        </p>
-        <ol class="steps">
-          <li>
-            If you had an account, email
-            <a href="mailto:help@ninepointlabs.com">help@ninepointlabs.com</a>
-            and we'll send your export.
-          </li>
-          <li>
-            <strong>Import it.</strong> In Persistwise Desktop choose
-            <em>Import from Persistwise web</em> and pick the zip, or run:
-            <pre><code>persistwise-desktop --import persistwise-export.zip</code></pre>
-          </li>
-          <li>
-            <strong>That's it.</strong> Importing a fresher export again later
-            updates what changed, with no duplicates. The website stored pages
-            without their images, so the desktop app fetches and embeds them
-            over the next few feed checks.
-          </li>
-        </ol>
-        <p class="small">
-          Full details: <a href="https://github.com/ninepointlabs/persistwise-desktop/blob/main/docs/web-migration.md">moving from the Persistwise website to the desktop app</a>.
-        </p>
       </section>
     </main>
 
     <footer class="site">
       <div class="wrap">
-        <p>Persistwise by <a href="https://ninepointlabs.com">Nine Point Labs</a>
+        <p>Persistwise Desktop by <a href="https://ninepointlabs.com">Nine Point Labs</a>
+          · MIT licensed
           · <a href="https://github.com/ninepointlabs/persistwise-desktop">GitHub</a>
           · <a href="mailto:help@ninepointlabs.com">Help</a></p>
       </div>
     </footer>
+
+    <script src="release.js" defer></script>
   </body>
 </html>
