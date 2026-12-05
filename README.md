@@ -175,7 +175,7 @@ back up the archive folder itself.
 The zip also holds `archive.warc.gz` (WARC 1.1, one record per saved copy) for
 other web-archive tools; untick "Also include a WARC file" (or pass
 `--no-warc`) to leave it out, which roughly halves the size. Import does not
-need it. Format details: [docs/import-format.md](docs/import-format.md).
+need it.
 
 ## Export a page or thread as PDF
 
@@ -304,20 +304,6 @@ off and on again. Without systemd, run `persistwise-desktop --poll` from cron.
 On Windows the same setting (on by default) keeps Persistwise in the tray
 when you close its window and starts it hidden when you sign in; right-click
 the tray icon to quit. The Flatpak checks feeds while it is open.
-
-## Moving from the Persistwise website
-
-A one-time step, not an ongoing sync: run the read-only script
-`tools/web-export/export_archive.rb` once against the web app to get an export
-zip, then choose **Import archive** in the sidebar (or run
-`persistwise-desktop --import persistwise-export.zip`). Your feeds, posts,
-Wayback and IPFS links and saved copies come over, and the desktop app carries
-on checking the feeds. The website stored pages without their images, so
-on each feed check Persistwise also fetches and embeds the images and styles
-of a batch of imported pages (or use "Embed images now" on a page); after
-that they open fully offline. Importing a fresher export again later updates
-what changed without duplicates. Steps: [docs/web-migration.md](docs/web-migration.md);
-format: [docs/import-format.md](docs/import-format.md).
 
 ## Known limits (v0.1)
 
