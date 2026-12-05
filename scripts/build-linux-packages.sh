@@ -28,7 +28,7 @@ APP_ID="com.ninepointlabs.Persistwise"
 APP="persistwise-desktop"
 VERSION="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' src-tauri/tauri.conf.json | head -1)"
 [ -n "$VERSION" ] || { echo "could not read version from tauri.conf.json"; exit 1; }
-HOMEPAGE="https://github.com/ninepointlabs/persistwise-desktop"
+HOMEPAGE="https://persistwise.com"
 MAINTAINER="Nine Point Labs <179739321+ninepointlabs@users.noreply.github.com>"
 SUMMARY="A personal web archive on your own machine"
 BIN="$ROOT/target/release/$APP"
