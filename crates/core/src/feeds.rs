@@ -1,5 +1,4 @@
-//! Local feed polling: the job the Persistwise web app did on its servers,
-//! now done on your computer. For each feed (RSS, Atom or JSON Feed):
+//! Local feed polling, done on your computer. For each feed (RSS, Atom or JSON Feed):
 //!
 //! 1. fetch and parse it;
 //! 2. for every entry not seen before, save a full local copy;
@@ -8,7 +7,7 @@
 //!    one at a time, a few seconds apart, retrying failures about hourly;
 //! 5. pin pages without a CID (if the user set up IPFS).
 //!
-//! Like the web app, the first check of a new feed archives every entry the
+//! The first check of a new feed archives every entry the
 //! feed currently lists. A lock file stops two pollers (the open app and the
 //! background timer) from working at the same time.
 
@@ -83,7 +82,7 @@ pub fn parse(bytes: &[u8], url: &str) -> Result<feed_rs::model::Feed> {
     feed_rs::parser::Builder::new()
         .base_uri(Some(url))
         .id_generator(|links, title, uri| {
-            // Entries without an id are keyed by their link, as the web app did.
+            // Entries without an id are keyed by their link.
             links
                 .iter()
                 .map(|l| l.href.clone())

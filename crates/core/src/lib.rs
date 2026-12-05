@@ -5,7 +5,7 @@
 //! * [`store`]: the local SQLite archive and its full-text search.
 //! * [`wayback`]: optional backup through the public Save Page Now.
 //! * [`ipfs`]: optional pinning through the user's own node or key.
-//! * [`import`]: bring in a Persistwise export (web account or desktop).
+//! * [`import`]: bring in a Persistwise export zip.
 //! * [`export`]: write the whole archive as an export zip.
 //! * [`pdf`]: gather and merge a saved page or thread into one PDF.
 //! * [`thread`]: save every page of a multi-page thread as one item.
@@ -104,8 +104,7 @@ pub fn release_pin(store: &Store, cid: &str, service: &str, ep: &ipfs::Endpoints
 }
 
 /// Embeds the images, styles and fonts of a saved HTML copy that still
-/// links to them on the web (copies imported from the Persistwise website
-/// were stored that way). Uses the page's own URL as the base. The original
+/// links to them on the web (some imported copies were stored that way). Uses the page's own URL as the base. The original
 /// saved date is kept. If nothing could be fetched at all (offline, site
 /// gone) the page is left as it was and tried again later.
 pub fn localize_page(store: &Store, id: i64, opts: &capture::CaptureOptions) -> Result<Page> {

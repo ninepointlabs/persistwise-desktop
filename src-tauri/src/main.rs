@@ -1020,7 +1020,7 @@ fn omarchy_theme() -> Option<theme::ThemeColors> {
 /// A saved page is someone else's HTML, shown with no scripts, no forms, no
 /// plugins and an opaque origin. Inlined assets are data: URIs; remote
 /// images/styles/fonts are allowed for copies whose assets were not inlined
-/// (imports from the web app keep absolute links).
+/// (some imported copies keep absolute links).
 const SAVED_COPY_CSP: &str = "sandbox; default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline' data: https: http:; \
     font-src data: https: http:; media-src data:; base-uri 'none'; form-action 'none'";
 
@@ -1310,7 +1310,7 @@ fn main() {
             .clone()
             .expect("headless modes exit above when no archive opens")
     };
-    // `--import <export.zip|folder>`: import or re-sync a Persistwise web
+    // `--import <export.zip|folder>`: import or re-sync a Persistwise
     // export without opening a window (handy for a scheduled sync).
     if let Some(i) = args.iter().position(|a| a == "--import") {
         let Some(path) = args.get(i + 1) else {
