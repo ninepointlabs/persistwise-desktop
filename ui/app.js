@@ -149,7 +149,7 @@ function renderFeedHeader() {
       h("span", {}, f.url),
       h("span", {}, f.last_polled_at ? `Checked ${fmtDateTime(f.last_polled_at)}` : "Not checked yet"),
       paused ? h("span", {}, "Paused") : null,
-      f.origin === "import" ? h("span", {}, "Imported from Persistwise web") : null,
+      f.origin === "import" ? h("span", {}, "Imported") : null,
       f.last_error ? h("span", { class: "err" }, `Last check failed: ${f.last_error}`) : null),
     h("div", { class: "row" },
       h("button", { onclick: () => checkFeeds(f.id) }, "Check now"),
@@ -328,8 +328,8 @@ async function renderReader(p, reloadFrame) {
   meta.replaceChildren(...[
     h("span", {}, `Saved ${fmtDate(p.saved_at)}`),
     p.size_bytes ? h("span", {}, fmtBytes(p.size_bytes)) : null,
-    p.origin !== "import" ? h("span", {}, `${p.assets_inlined} resources inlined${p.assets_failed ? `, ${p.assets_failed} could not be` : ""}`) : h("span", {}, p.localized_at ? `Imported from Persistwise web; ${p.assets_inlined} images and styles embedded`
-      : "Imported from Persistwise web; images still load from the original site until they are embedded (on the next feed check)"),
+    p.origin !== "import" ? h("span", {}, `${p.assets_inlined} resources inlined${p.assets_failed ? `, ${p.assets_failed} could not be` : ""}`) : h("span", {}, p.localized_at ? `Imported; ${p.assets_inlined} images and styles embedded`
+      : "Imported; images still load from the original site until they are embedded (on the next feed check)"),
     p.capture_error && !p.local_path ? h("span", { class: "err" }, `Download failed (will retry on the next check): ${p.capture_error}`) : null,
     p.wayback_status === "pending" ? h("span", {}, "Waiting for Save Page Now…") : null,
     p.wayback_error && p.wayback_status === "failed" ? h("span", { class: "err" }, `Wayback: ${p.wayback_error}`) : null,

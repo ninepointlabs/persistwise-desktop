@@ -19,7 +19,7 @@
       <li>Send pages to the Wayback Machine through the Internet Archive's public Save Page Now.</li>
       <li>Pin saved copies to IPFS with your own node (IPFS Desktop or Kubo) or your own pinning key.</li>
     </ul>
-    <p>It can also import an export of a Persistwise web account, so your archive can live entirely on your machine.</p>
+    <p>Export your whole archive as one zip and import it on another computer to move or restore your library.</p>
   </description>
   <launchable type="desktop-id">com.ninepointlabs.Persistwise.desktop</launchable>
   <provides>

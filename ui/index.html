@@ -69,7 +69,7 @@
         <div id="empty" class="empty" hidden>
           <h2>Your archive is empty</h2>
           <p>Paste a link above and press Save. Persistwise keeps a full copy on this computer: text, styles, images and fonts, in one file that opens offline.</p>
-          <p>Have an export from Persistwise (this app on another computer, or the Persistwise website)? Use <a href="#" data-goto="import">Import archive</a>.</p>
+          <p>Have an export from Persistwise on another computer? Use <a href="#" data-goto="import">Import archive</a>.</p>
         </div>
         <button id="more" class="ghost" hidden>Show more</button>
       </section>
@@ -88,11 +88,7 @@
 
       <section id="view-import" class="view prose" hidden>
         <h1>Import a Persistwise export</h1>
-        <p>Bring feeds, saved pages and threads, Wayback and IPFS links and saved copies into this archive from a Persistwise export <code>.zip</code>. Two kinds work here:</p>
-        <ul>
-          <li><strong>An archive export from Persistwise Desktop</strong>, made with <a href="#" data-goto="export">Export archive</a> on this or another computer. Use it to move your library or restore a backup.</li>
-          <li><strong>A Persistwise web account export</strong>, made once with the script <code>tools/web-export/export_archive.rb</code> (see <code>docs/web-migration.md</code>). After that, Persistwise checks your feeds itself.</li>
-        </ul>
+        <p>Bring feeds, saved pages and threads, Wayback and IPFS links and saved copies into this archive from a Persistwise export <code>.zip</code>, made with <a href="#" data-goto="export">Export archive</a> on this or another computer. Use it to move your library or restore a backup.</p>
         <div class="callout">
           Importing the same or a newer export again updates what changed and adds what is new, with no duplicates. Nothing already in this archive is deleted.
         </div>
@@ -124,7 +120,7 @@
         <label class="check"><input id="set-wayback" type="checkbox"> Send pages to the Wayback Machine (on by default; also used for posts from feeds)</label>
 
         <h2>Feeds</h2>
-        <p>Persistwise checks the feeds you follow and saves every new post, just like the Persistwise website did, but on this computer.</p>
+        <p>Persistwise checks the feeds you follow and saves a full copy of every new post on this computer.</p>
         <div class="fields">
           <label>Check feeds
             <select id="poll-minutes">

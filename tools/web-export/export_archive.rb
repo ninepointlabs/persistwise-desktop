@@ -2,7 +2,7 @@
 #
 # This is not a web-app feature. It is a script you run once, with the web
 # app's own code and database, to produce a `persistwise-export` v1 zip
-# (docs/import-format.md) that Persistwise Desktop imports. It only reads:
+# (read by crates/core/src/import.rs) that Persistwise Desktop imports. It only reads:
 # it changes no records and needs no new gems or routes.
 #
 # Usage (from the web app's directory, where its database and
@@ -13,7 +13,7 @@
 #   bin/rails runner /path/to/export_archive.rb
 #
 # It prints a one-line summary to stderr. Then copy the zip to your computer
-# and choose it in Persistwise Desktop (Import from Persistwise web), or run
+# and choose it in Persistwise Desktop (Import archive), or run
 # `persistwise-desktop --import persistwise-export.zip`.
 #
 # Pure Ruby standard library (Zlib for CRC-32 and deflate); writes a normal
