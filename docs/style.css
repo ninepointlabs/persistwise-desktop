@@ -1,4 +1,4 @@
-/* Persistwise: same type and colours as the web app (Rails app/assets/tailwind/application.css). */
+/* Persistwise: site type and colours. */
 :root {
   --ink: #1a1a1a;
   --text: #374151;      /* Tailwind gray-700 */
@@ -41,7 +41,7 @@ a:hover { color: var(--ink); }
 .skip { position: absolute; left: -999px; top: 0; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--card); padding: .5rem 1rem; z-index: 1; }
 
-.wrap { max-width: 48rem; margin: 0 auto; padding: 0 1.5rem; }
+.wrap { max-width: 72rem; margin: 0 auto; padding-left: 1.5rem; padding-right: 1.5rem; }
 .measure { max-width: 38rem; }
 
 header.site { border-bottom: 1px solid var(--line); }
@@ -55,11 +55,11 @@ header.site nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size
 header.site nav a { text-decoration: none; }
 header.site nav a:hover { text-decoration: underline; }
 
-main { padding: 3rem 0; }
-section { padding: 1.5rem 0 2rem; scroll-margin-top: 1rem; }
+main { padding: 0 0 2rem; }
+section { padding-top: 3rem; padding-bottom: 3rem; scroll-margin-top: 1rem; }
 section + section { border-top: 1px solid var(--line); }
 
-h1 { font-size: 2.25rem; line-height: 1.2; font-weight: 400; margin: 0 0 1.5rem; }
+h1 { font-size: 2.75rem; letter-spacing: -0.01em; line-height: 1.2; font-weight: 400; margin: 0 0 1.5rem; }
 h2 { font-size: 1.6rem; line-height: 1.25; font-weight: 400; margin: 0 0 1rem; }
 h3 { font-size: 1.15rem; font-weight: 400; margin: 1.5rem 0 .5rem; }
 p, li { color: var(--text); }
@@ -98,14 +98,59 @@ pre code { background: none; padding: 0; overflow-wrap: normal; }
 
 .note { border-left: 3px solid var(--line); padding: .25rem 0 .25rem 1rem; }
 
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.5rem 0 1rem; }
+.button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--ink); padding: calc(.5rem - 1px) calc(1rem - 1px); }
+.button.secondary:hover { color: var(--ink); background: var(--code); opacity: 1; }
+
+/* Screenshots: dark Omarchy (Tokyo Night) captures, framed like a window. */
+.shot { margin: 0; }
+.shot img {
+  display: block; width: 100%; height: auto;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: #1a1b26;
+  box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 12px 32px -12px rgba(0,0,0,.25);
+}
+.shot figcaption { font-size: .875rem; color: var(--muted); margin-top: .75rem; text-align: center; }
+.shot-stack { display: grid; gap: 1rem; }
+
+.hero { padding-top: 4rem; }
+.hero .measure { margin-bottom: 3rem; }
+.hero-shot { margin-top: 1rem; }
+
+.features { display: grid; gap: 4.5rem; padding-top: 4rem; padding-bottom: 4rem; }
+.feature { display: grid; gap: 1.5rem 3rem; align-items: center; }
+.feature h3 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 1rem; }
+@media (min-width: 56rem) {
+  .feature { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .feature.flip { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .feature.flip .text { order: 2; }
+  .feature.text-only { grid-template-columns: minmax(0, 38rem); }
+}
+
+.band { background: var(--card); }
+
+.omarchy { background: var(--card); border: 1px solid var(--line); padding: 1.25rem 1.25rem .25rem; margin: 1.5rem 0; }
+.omarchy h3 { margin-top: 0; }
+#download .measure + .downloads { margin-top: 1.5rem; }
+#download h3 { margin-top: 2rem; }
+#download .omarchy h3 { margin-top: 0; }
+
 footer.site { border-top: 1px solid var(--line); }
 footer.site .wrap { padding-top: 2rem; padding-bottom: 2rem; font-size: .875rem; color: var(--muted); }
 footer.site p { color: var(--muted); margin: 0 0 .5rem; }
 
 @media (max-width: 480px) {
-  h1 { font-size: 1.85rem; }
+  h1 { font-size: 2rem; }
+  section { padding-top: 2rem; padding-bottom: 2rem; }
+  .hero { padding-top: 2.5rem; }
+  .features { gap: 3rem; }
   h2 { font-size: 1.4rem; }
-  .wrap { padding: 0 1rem; }
+  .wrap { padding-left: 1rem; padding-right: 1rem; }
   main { padding: 2rem 0; }
   .downloads .get { width: 100%; justify-content: space-between; }
 }
