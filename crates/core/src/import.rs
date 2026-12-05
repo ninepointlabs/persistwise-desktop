@@ -1,5 +1,6 @@
-//! Imports a Persistwise web account export (format `persistwise-export`,
-//! version 1). See `docs/import-format.md` for the format.
+//! Imports a Persistwise export (format `persistwise-export`,
+//! version 1): web account exports and Persistwise Desktop archive exports.
+//! The format is defined by the types and the reader below.
 //!
 //! The export is a `.zip` (or the same files unpacked into a folder):
 //!
