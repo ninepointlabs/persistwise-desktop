@@ -97,6 +97,7 @@ jobs:
           name: smoke-pdfs
           path: ${{ runner.temp }}/smoke-pdfs
           if-no-files-found: ignore
+          retention-days: 3
 
       - name: deb, rpm and PKGBUILD
         run: |
@@ -153,6 +154,8 @@ jobs:
             dist/*.rpm
             dist/*.rpm.sha256
             dist/PKGBUILD
+          # One day to hand files to the next jobs; three when run by hand, to download them.
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 3 || 1 }}
 
   arch:
     # Builds the Arch package from the generated PKGBUILD (makepkg as a
@@ -194,11 +197,13 @@ jobs:
           cd arch-out && for f in *.pkg.tar.zst; do sha256sum "$f" > "$f.sha256"; done
           ls -la
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: arch-package
           path: |
             arch-out/*.pkg.tar.zst
             arch-out/*.pkg.tar.zst.sha256
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 3 || 1 }}
 
   deb-check:
     needs: build
